@@ -554,7 +554,7 @@ function buildTerrainReal(){
   const R=REAL; mapWin(); placePOIs();
   KM_ANCHO=(R.lon1-R.lon0)*111.32*Math.cos(9.5*Math.PI/180);
   for(let j=0;j<H;j++){ const lat=MW.top-(MW.top-MW.bot)*j/(H-1); for(let i=0;i<W;i++){ const k=j*W+i; ELEV[k]=demAt(lat,R.lon0+(R.lon1-R.lon0)*i/(W-1)); NZ[k]=0; } }
-  blurElev(14,3); shadeTerrain();
+  blurElev(10,3); shadeTerrain();
 }
 function blurElev(r,n){ const T=new Float32Array(W*H); for(let p=0;p<n;p++){ for(let j=0;j<H;j++){ let a=0,c=0; for(let i=-r;i<W;i++){ if(i+r<W){a+=ELEV[j*W+i+r];c++;} if(i-r-1>=0){a-=ELEV[j*W+i-r-1];c--;} if(i>=0) T[j*W+i]=a/c; } }
   for(let i=0;i<W;i++){ let a=0,c=0; for(let j=-r;j<H;j++){ if(j+r<H){a+=T[(j+r)*W+i];c++;} if(j-r-1>=0){a-=T[(j-r-1)*W+i];c--;} if(j>=0) ELEV[j*W+i]=a/c; } } } }
@@ -587,7 +587,7 @@ function buildTerrain(){
 }
 function shadeTerrain(){
   // sombreado del relieve (luz desde el noroeste)
-  const mpp = KM_ANCHO*1000/W, ex = 5.5;
+  const mpp = KM_ANCHO*1000/W, ex = REAL?6.5:5.5;
   const L = (()=>{ const v=[-.55,-.55,.65], n=Math.hypot(...v); return v.map(a=>a/n); })();
   for(let j=0;j<H;j++) for(let i=0;i<W;i++){
     const k=j*W+i, a=ELEV[j*W+Math.min(W-1,i+1)], b=ELEV[j*W+Math.max(0,i-1)], c=ELEV[Math.min(H-1,j+1)*W+i], dd=ELEV[Math.max(0,j-1)*W+i];
