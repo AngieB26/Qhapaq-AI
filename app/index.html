@@ -702,13 +702,13 @@ function iconFor(t,rh){
   if(rh>82) return '<svg width="64" height="62" viewBox="0 0 64 62">'+cloud+'</svg>';
   return '<svg width="64" height="62" viewBox="0 0 64 62">'+sun+cloud+'</svg>';
 }
-function minNext24(elev,day,h){ let m=1e9, mh=h; for(let k=0;k<24;k++){ const hh=(h+k)%24, dd=Math.min(2,day+(h+k>=24?1:0)); const t=T3000(hh,dd)-6.5*(elev-3000)/1000; if(t<m){m=t;mh=hh;} } return {min:m,hour:mh}; }
+function minNext24(elev,day,h){ let m=1e9, mh=h; for(let k=0;k<24;k++){ const hh=(h+k)%24, dd=Math.min(2,day+(h+k>=24?1:0)); const t=tAt(elev,dd,hh); if(t<m){m=t;mh=hh;} } return {min:m,hour:mh}; }
 function renderCard(){
   const p=POIS.find(q=>q.id===state.sel), {day,hour}=state;
   const T=pointValue('T',p,day,hour), RH=pointValue('RH',p,day,hour), w=windAt(p,day,hour);
   const vk = w.kmh>4.8 ? 13.12+0.6215*T-11.37*Math.pow(w.kmh,.16)+0.3965*T*Math.pow(w.kmh,.16) : T;
   const P = 1013*Math.exp(-p.elev/7600);
-  const cur4=T3000(hour,day)-6.5, mn=minNext24(4000,day,hour), drop=Math.max(0,cur4-mn.min);
+  const cur4=tAt(4000,day,hour), mn=minNext24(4000,day,hour), drop=Math.max(0,cur4-mn.min);
   const titulo = drop>=2 ? 'Descenso térmico en zonas altas durante la madrugada.' : 'Condiciones térmicas estables en zonas altas.';
   const cuerpo = 'Se prevé una disminución de hasta '+Math.round(drop)+' °C en localidades por encima de 4,000 m s. n. m., con condiciones '+(mn.min<=0?'propicias para heladas.':'sin riesgo significativo de heladas.');
   $('#card').innerHTML=
@@ -807,7 +807,22 @@ function dayDate(d){ const x=new Date(state.base); x.setDate(x.getDate()+d); ret
 function dayShort(d){ const x=dayDate(d); return DIAS[x.getDay()]+' '+pad(x.getDate()); }
 function dayLong(d){ const x=dayDate(d); return DIAS[x.getDay()]+', '+pad(x.getDate())+' '+MESES[x.getMonth()]; }
 function ymd(d){ const x=dayDate(d); return x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate()); }
-const tAt=(elev,day,h)=>T3000(h,Math.min(6,day))-6.5*(elev-3000)/1000;
+const _bk={};
+function wAlt(elev,day,h){
+  if(!REAL) return windAt({elev},day,h).kmh;
+  const key=Math.round(elev/100)*100; let cells=_bk['w'+key];
+  if(!cells){ cells=[]; for(let c=0;c<REAL.N;c++) if(REAL.dem[c]>=key-500) cells.push(c); _bk['w'+key]=cells; }
+  if(cells.length<5) return windAt({elev},day,h).kmh;
+  const o=rIdx(Math.min(6,day),h)*REAL.N; let a=0; for(const c of cells) a+=Math.hypot(REAL.U[o+c],REAL.V[o+c]); return a/cells.length*3.6;
+}
+function tAt(elev,day,h){
+  const lapse=T3000(h,Math.min(6,day))-6.5*(elev-3000)/1000;
+  if(!REAL) return lapse;
+  const key=Math.round(elev/100)*100; let cells=_bk[key];
+  if(!cells){ cells=[]; for(let c=0;c<REAL.N;c++) if(Math.abs(REAL.dem[c]-key)<=350) cells.push(c); _bk[key]=cells; }
+  if(cells.length<5) return lapse;
+  const o=rIdx(Math.min(6,day),h)*REAL.N; let a=0; for(const c of cells) a+=REAL.T[o+c]; return a/cells.length;
+}
 function seriesOf(p,varKey,day0,h0,n,step=1){ const o=[]; for(let k=0;k<n;k++){ const tot=day0*24+h0+k*step, d=Math.min(6,Math.floor(tot/24)), h=tot%24; o.push({d,h,v:pointValue(varKey,p,d,h)}); } return o; }
 const poiById=id=>POIS.find(p=>p.id===id);
 const localOpts=sel=>POIS.map(p=>'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+p.name+'</option>').join('');
@@ -819,7 +834,7 @@ const LVL={Bajo:'#35d07f',Moderado:'#f5a623',Alto:'#ff5a4f'};
 function computeAlerts(day){
   const hs=[...Array(24).keys()], fr=frostNight(day), lf=FN[fr.lvl], c0=fr.below.length?fr.below[0].h:fr.hm, c1=fr.below.length?fr.below[fr.below.length-1].h:fr.hm;
   const d1=Math.min(6,day+1), m5=Math.min(...hs.map(h=>tAt(5000,d1,h))), ld=m5<=-10?'Alto':m5<=-6?'Moderado':'Bajo';
-  const wm=Math.max(...hs.map(h=>windAt({elev:4500},day,h).kmh)), lw=wm>=60?'Alto':wm>=40?'Moderado':'Bajo';
+  const wm=Math.max(...hs.map(h=>wAlt(4500,day,h))), lw=wm>=60?'Alto':wm>=40?'Moderado':'Bajo';
   return [
     {key:'helada',title:'Riesgo de helada',level:lf,icon:ICO.warn,when:'Noche del '+dayLong(day)+' · '+pad(c0)+':00 – '+pad(c1)+':00',detail:'En tu chacra a '+fmtElev(CH.alt)+' m (mínima '+NUMF(fr.mn,1)+' °C; umbral '+fr.u+' °C)'},
     {key:'viento',title:'Viento fuerte',level:lw,icon:ICO.wind.replace(/40/g,'30'),when:dayLong(day)+' · 24 horas',detail:'Racha media máxima de '+Math.round(wm)+' km/h a 4,500 m s. n. m.'},
@@ -909,7 +924,7 @@ function renderIA(){
    '<button class="btn" id="iGen"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Generar análisis</button></div>'+
    '<div class="pn"><div style="display:flex;align-items:baseline;margin-bottom:6px"><h3 style="margin:0">Último análisis</h3><span class="note" style="margin-left:auto">'+when+'</span></div>'+
    fs.map(f=>'<div class="frow '+f.tone+'"><div class="fi">'+f.ic+'</div><div><div class="ft">'+f.t+'</div><div class="fx">'+f.x+'</div></div></div>').join('')+
-   '<div class="frow"><div class="fi">🌙</div><div><div class="ft">Error de temperatura de noche</div><div class="fx">'+(EVIDENCIA?('GFS directo '+EVIDENCIA.gfs+' °C · GFS con altitud '+EVIDENCIA.alt+' °C · Qhapaq AI '+EVIDENCIA.q+' °C (error medio contra el modelo físico)'):'Por medir con los datos de validación.')+'</div></div></div>'+
+   (EVIDENCIA?'<div class="frow"><div class="fi">🌙</div><div><div class="ft">Error de temperatura de noche</div><div class="fx">GFS directo '+EVIDENCIA.gfs+' °C · GFS con altitud '+EVIDENCIA.alt+' °C · Qhapaq AI '+EVIDENCIA.q+' °C (error medio contra el modelo físico)</div></div></div>':'')+
    '<p class="note" style="margin-top:10px">El texto se genera con reglas sobre los campos pronosticados (temperatura, humedad y viento).</p></div></div>';
   $('#iLoc').onchange=e=>{ IA.poi=e.target.value; };
   $('#iVar').onchange=e=>{ IA.focus=e.target.value; };
@@ -1120,7 +1135,7 @@ $('#hourGrid').innerHTML=[...Array(24).keys()].map(h=>'<button data-h="'+h+'">'+
 $('#hourGrid').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.hour=+b.dataset.h; update(); });
 $('#play').innerHTML=playSvg;
 (function(){ const c=$('#srcChip'); if(!c) return;
-  if(!REAL){ c.style.display=''; $('#srcTxt').textContent='Sin pronóstico cargado'; c.style.borderColor='#f5a623'; return; }
+  if(!REAL){ const n=document.createElement('div'); n.id='noData'; n.style.cssText='position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30;max-width:520px;padding:22px 26px;border:1px solid #f5a623;border-radius:16px;background:rgba(10,24,40,.94);color:#eaf6ff;text-align:center;font-size:17px;line-height:1.5'; n.innerHTML='<b>No hay pronóstico cargado</b><br>Los datos que se ven son de demostración y no son del modelo.<br>Ejecuta <b>python app/generar_pronostico.py</b> y recarga la página.'; $('#stage').appendChild(n); c.style.display=''; $('#srcTxt').textContent='Sin pronóstico cargado'; c.style.borderColor='#f5a623'; return; }
   const P=REAL.P, ej=P.ejemplo, ch=/caché/i.test(P.fuente), g=P.generado_utc;
   const gl=new Date(Date.UTC(+g.slice(0,4),+g.slice(4,6)-1,+g.slice(6,8),+g.slice(8,10),+g.slice(10,12))-5*3600e3);
   const hh=Math.max(0,Math.round((Date.now()-Date.UTC(+g.slice(0,4),+g.slice(4,6)-1,+g.slice(6,8),+g.slice(8,10),+g.slice(10,12)))/3600e3));
