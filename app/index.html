@@ -487,6 +487,9 @@ const POIS = [
   { lat:-9.0481, lon:-77.8089, id:'caraz',   name:'Caraz',             kind:'town', x:.163, y:.166, elev:2256, region:'Áncash, Perú' },
   { lat:-9.1403, lon:-77.7463, id:'yungay',  name:'Yungay',            kind:'town', x:.255, y:.382, elev:2458, region:'Áncash, Perú' },
   { lat:-9.1219, lon:-77.6045, id:'huascaran',name:'Nevado Huascarán', kind:'peak', x:.490, y:.223, elev:6768, region:'Parque Nacional Huascarán' },
+  { lat:-9.2807, lon:-77.6458, id:'carhuaz', name:'Carhuaz', kind:'town', x:.3, y:.5, elev:2638, region:'Áncash, Perú' },
+  { lat:-9.7226, lon:-77.4570, id:'recuay', name:'Recuay', kind:'town', x:.3, y:.5, elev:3431, region:'Áncash, Perú' },
+  { lat:-9.8081, lon:-77.4492, id:'catac', name:'Catac', kind:'town', x:.3, y:.5, elev:3600, region:'Áncash, Perú' },
   { lat:-8.8833, lon:-77.65, id:'alpamayo',name:'Nevado Alpamayo',   kind:'peak', x:.570, y:.576, elev:5947, region:'Parque Nacional Huascarán' },
 ];
 
@@ -692,7 +695,7 @@ function buildMarks(){
   }
   layout();
 }
-function select(id){ state.sel=id; if(REAL){ const p=POIS.find(q=>q.id===id); if(p&&(p.y<.12||p.y>.88)){ MW.latC=p.lat; buildTerrainReal(); layout(); renderMap(); } } $('#place').value=id; for(const el of marks.children) el.classList.toggle('sel',el.dataset.id===id); renderCard(); }
+function select(id){ state.sel=id; if(REAL){ const p=POIS.find(q=>q.id===id); if(p&&(p.y<.2||p.y>.8)){ MW.latC=p.lat; buildTerrainReal(); layout(); renderMap(); } } $('#place').value=id; for(const el of marks.children) el.classList.toggle('sel',el.dataset.id===id); renderCard(); }
 
 /* ---------- tarjeta de información ---------- */
 function iconFor(t,rh){
@@ -773,6 +776,15 @@ $('#place').addEventListener('change',e=>select(e.target.value));
 $('#zin').onclick=()=>{ state.zoom=Math.min(3,state.zoom*1.25); layout(); };
 $('#zout').onclick=()=>{ state.zoom=Math.max(1,state.zoom/1.25); layout(); };
 $('#loc').onclick=()=>{ state.zoom=1; layout(); select('huaraz'); };
+/* mover el mapa al norte o sur (arrastrando o con la rueda) */
+function moverMapa(dLat){ if(!REAL) return; MW.latC+=dLat; buildTerrainReal(); layout(); renderMap(); }
+(function(){ let y0=null, lat0=0, moved=false;
+  stage.addEventListener('pointerdown',e=>{ if(!REAL||e.target.closest('.poi,button,#card,#frost,#legend,#timeline,#mini')) return; y0=e.clientY; lat0=MW.latC; moved=false; });
+  window.addEventListener('pointermove',e=>{ if(y0===null) return; const dy=e.clientY-y0; if(Math.abs(dy)>4) moved=true; if(moved) stage.style.cursor='grabbing'; });
+  window.addEventListener('pointerup',e=>{ if(y0===null) return; const dy=e.clientY-y0; y0=null; stage.style.cursor=''; if(!moved) return;
+    const degPx=MW.span/(H*geo.s); MW.latC=lat0+dy*degPx; buildTerrainReal(); layout(); renderMap(); });
+  stage.addEventListener('wheel',e=>{ if(!REAL) return; e.preventDefault(); moverMapa(-Math.sign(e.deltaY)*0.06); },{passive:false});
+})();
 $('#infoBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#infoPop').classList.toggle('open'); });
 $('#dateChip').addEventListener('click',e=>{ if(e.target.closest('#hourPop')) return; $('#hourPop').classList.toggle('open'); });
 document.addEventListener('click',e=>{ if(!e.target.closest('#infoBtn')&&!e.target.closest('#infoPop')) $('#infoPop').classList.remove('open'); if(!e.target.closest('#dateChip')) $('#hourPop').classList.remove('open'); });
