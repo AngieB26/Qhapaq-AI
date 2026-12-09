@@ -373,6 +373,7 @@
   /* ---------- listas desplegables propias ---------- */
   .ddl{position:absolute;z-index:200;background:rgba(9,26,44,.97);border:1px solid rgba(25,211,230,.35);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03);backdrop-filter:blur(10px);max-height:320px;overflow:auto;animation:ddin .14s ease-out}
   @keyframes ddin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .ddl{scrollbar-width:none;-ms-overflow-style:none}.ddl::-webkit-scrollbar{display:none}
   .ddl .o{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:10px;font-size:17px;color:var(--tx);cursor:pointer;white-space:nowrap}
   .ddl .o:hover,.ddl .o.hl{background:rgba(25,211,230,.14)}
   .ddl .o.on{color:var(--cy);font-weight:650}
