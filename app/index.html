@@ -114,8 +114,10 @@
   #play{width:58px;height:58px;border-radius:50%;background:var(--cy);display:grid;place-items:center;color:#032130;flex:none;box-shadow:0 0 22px rgba(25,211,230,.45)}
   #next{width:38px;height:38px;display:grid;place-items:center;color:var(--tx);flex:none}
   #tl .vs{width:1px;height:46px;background:var(--line);flex:none}
-  #days{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;flex:0 1 auto;max-width:46%;overflow-x:auto;scrollbar-width:none}
-  #days::-webkit-scrollbar{display:none}
+  #days{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;flex:none}
+  #days .ar{width:34px;height:38px;display:grid;place-items:center;padding:0;font-size:20px;line-height:1}
+  #days .ar:disabled{opacity:.3;cursor:default}
+  #days button.dy{min-width:84px}
   #days button{padding:9px 13px;border-radius:999px;font-size:15px;white-space:nowrap;color:#dbe8f2}
   #days button.on{background:var(--cy);color:#032130;font-weight:650}
   #track{position:relative;flex:1;height:64px;margin:0 8px}
@@ -343,7 +345,8 @@
   body.phone #tl{height:auto;flex-wrap:wrap;padding:10px 12px 4px;gap:6px 10px}
   body.phone #tl .vs{display:none}
   body.phone #play{width:46px;height:46px}
-  body.phone #days{flex:1 1 0;max-width:none;min-width:0}
+  body.phone #days{flex:1 1 0;min-width:0;justify-content:space-between}
+  body.phone #days button.dy{min-width:0;flex:1}
   body.phone #days button{padding:8px 11px;font-size:14px}
   body.phone #track{flex:1 1 100%;margin:0 8px;height:60px}
   body.phone #track .tkl{font-size:11px}
@@ -785,14 +788,26 @@ function buildTicks(){
 function buildDays(){
   $('#days').innerHTML=''; $('#dayGrid').innerHTML='';
   for(let d=0;d<ND;d++){ const dt=new Date(state.base); dt.setDate(dt.getDate()+d); const lbl=(d===DHOY?'Hoy':DIAS[dt.getDay()])+' '+pad(dt.getDate());
-    const b=document.createElement('button'); b.textContent=lbl; b.title=DIAS[dt.getDay()]+' '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; b.className=d===state.day?'on':''; b.onclick=()=>{ state.day=d; update(); }; $('#days').appendChild(b);
-    const b2=b.cloneNode(true); b2.onclick=()=>{ state.day=d; update(); }; $('#dayGrid').appendChild(b2); }
+    const b=document.createElement('button'); b.textContent=lbl; b.title=DIAS[dt.getDay()]+' '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; b.className=d===state.day?'on':''; b.onclick=()=>{ state.day=d; update(); }; $('#dayGrid').appendChild(b); }
+  renderDays();
+}
+/* barra de días: solo 2 días a la vez; las flechas pasan al día anterior o siguiente */
+let DWIN=Math.min(state.day,Math.max(0,ND-2));
+function renderDays(){
+  if(state.day<DWIN) DWIN=state.day; if(state.day>DWIN+1) DWIN=state.day-1; DWIN=clamp(DWIN,0,Math.max(0,ND-2));
+  const box=$('#days'); box.innerHTML='';
+  const ar=(txt,lbl,dis,fn)=>{ const b=document.createElement('button'); b.className='ar'; b.innerHTML=txt; b.setAttribute('aria-label',lbl); b.disabled=dis; b.onclick=fn; box.appendChild(b); };
+  ar('‹','Día anterior',state.day<=0,()=>{ state.day=Math.max(0,state.day-1); update(); });
+  for(let d=DWIN;d<Math.min(ND,DWIN+2);d++){ const dt=dayDate(d), b=document.createElement('button');
+    b.className='dy'+(d===state.day?' on':''); b.textContent=(d===DHOY?'Hoy':DIAS[dt.getDay()])+' '+pad(dt.getDate()); b.title=DIAS[dt.getDay()]+' '+pad(dt.getDate())+' '+MESES[dt.getMonth()];
+    b.onclick=()=>{ state.day=d; update(); }; box.appendChild(b); }
+  ar('›','Día siguiente',state.day>=ND-1,()=>{ state.day=Math.min(ND-1,state.day+1); update(); });
 }
 function syncTime(){
   const dt=new Date(state.base); dt.setDate(dt.getDate()+state.day);
   $('#dateTxt').textContent=DIAS[dt.getDay()]+', '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; $('#hourTxt').textContent=pad(state.hour)+':00';
   const pc=state.hour/23*100; $('#thumb').style.left=pc+'%'; $('#fill').style.width=pc+'%'; const tip=$('#tip'); tip.style.left=pc+'%'; tip.textContent=pad(state.hour)+':00';
-  $('#slider').value=state.hour; [...$('#days').children].forEach((b,i)=>{ b.classList.toggle('on',i===state.day); if(i===state.day) b.scrollIntoView({block:'nearest',inline:'nearest'}); });
+  $('#slider').value=state.hour; renderDays();
   [...$('#dayGrid').children].forEach((b,i)=>b.classList.toggle('on',i===state.day));
   [...$('#hourGrid').children].forEach((b,i)=>b.classList.toggle('on',i===state.hour));
 }
