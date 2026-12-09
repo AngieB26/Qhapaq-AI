@@ -360,6 +360,54 @@
   body.phone #zoom{bottom:auto;top:12px;left:auto;right:12px}
   body.phone #scale{display:none}
 
+  /* ---- páginas responsive (phone mode cubre hasta 1 100 px = tablet) ---- */
+  body.phone .lgrid{grid-template-columns:repeat(2,1fr)}
+  body.phone .kgrid{grid-template-columns:repeat(2,1fr)}
+  body.phone .fgrid{grid-template-columns:repeat(2,1fr)}
+  body.phone .rgrid{grid-template-columns:repeat(2,1fr)}
+  body.phone .iagrid{grid-template-columns:minmax(0,1fr)}
+  body.phone .cmpgrid{grid-template-columns:minmax(0,1fr)}
+  body.phone .hcells{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))!important}
+  body.phone .hero{height:auto}
+  body.phone .hero .tx{position:relative;left:0;top:0;width:auto;border-radius:0 0 16px 16px;border-top:1px solid var(--line)}
+  body.phone .lbarbox{flex-wrap:wrap}
+  body.phone .lbarbox .btn{flex:1 1 100%;justify-content:center}
+  body.phone .al{flex-wrap:wrap;padding:14px 16px}
+  body.phone .al .ww{width:100%}
+  body.phone .vact{flex-wrap:wrap}
+  body.phone .vact .btn{flex:1 1 calc(50% - 6px);justify-content:center}
+  body.phone .pill{overflow-x:auto}
+  body.phone .vpills{flex-wrap:wrap}
+  /* ---- tablet (≥ 600 px en phone mode): layouts más amplios ---- */
+  @media(min-width:600px){
+    body.phone .lgrid{grid-template-columns:repeat(3,1fr)}
+    body.phone .kgrid{grid-template-columns:repeat(3,1fr)}
+    body.phone .fgrid{grid-template-columns:repeat(4,1fr)}
+    body.phone .rgrid{grid-template-columns:repeat(3,1fr)}
+    body.phone .iagrid{grid-template-columns:300px 1fr}
+    body.phone .vgrid{grid-template-columns:360px 1fr!important}
+    body.phone .cmpgrid{grid-template-columns:1.1fr 1fr}
+    body.phone .rt{width:auto;margin-left:auto}
+    body.phone .rt>*{flex:0 1 auto}
+    body.phone #lrow{flex-direction:row}
+    body.phone #frost{width:auto}
+    body.phone .page{padding:20px 24px 26px}
+  }
+  /* ---- móvil estrecho (< 480 px): columna única ---- */
+  @media(max-width:480px){
+    body.phone .lgrid,body.phone .kgrid,body.phone .fgrid,body.phone .rgrid{grid-template-columns:1fr}
+    body.phone .hcells{grid-template-columns:repeat(3,1fr)!important}
+    body.phone .ph h1{font-size:21px}
+    body.phone .pn{padding:14px 14px}
+    body.phone .vact .btn{flex:1 1 100%}
+    body.phone .fc .v{font-size:22px}
+    body.phone .kc .big{font-size:22px}
+  }
+  /* ---- barra horaria 24 h: scroll horizontal en móvil ---- */
+  @media(max-width:600px){
+    body.phone .hbar{grid-template-columns:repeat(24,minmax(26px,1fr));overflow-x:auto;padding-bottom:4px}
+  }
+
   /* ---------- brillo y reflejo al presionar el menú ---------- */
   nav .ib{overflow:hidden;transition:background .2s,color .2s,box-shadow .25s,transform .12s}
   nav .ib:hover{box-shadow:0 0 14px rgba(25,211,230,.35)}
@@ -855,7 +903,7 @@ $('#dateChip').addEventListener('click',e=>{ if(e.target.closest('#hourPop')) re
 document.addEventListener('click',e=>{ if(!e.target.closest('#infoBtn')&&!e.target.closest('#infoPop')) $('#infoPop').classList.remove('open'); if(!e.target.closest('#dateChip')) $('#hourPop').classList.remove('open'); });
 /* Ajusta toda la interfaz al tamaño de la ventana (diseño base 1536×864) */
 function fit(){
-  const vw=window.innerWidth, vh=window.innerHeight, ph=vw<820, k=ph?1:Math.min(2,Math.max(.4,Math.min(vw/1536,vh/864))), app=$('#app');
+  const vw=window.innerWidth, vh=window.innerHeight, ph=vw<1100, k=ph?1:Math.min(2,Math.max(.55,Math.min(vw/1536,vh/864))), app=$('#app');
   document.body.classList.toggle('phone',ph);
   app.style.width=(vw/k)+'px'; app.style.height=(vh/k)+'px'; app.style.transform='scale('+k+')';
   layout();
