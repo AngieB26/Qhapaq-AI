@@ -57,7 +57,8 @@
   #stage{position:relative;overflow:hidden;background:#0a1d30}
   #cv{position:absolute;image-rendering:auto}
   #bg{position:absolute;image-rendering:auto;background:#10202e}
-  #cv.sobre{opacity:.58}
+  #bg.ok{background:transparent;mix-blend-mode:multiply;opacity:.8;pointer-events:none}
+  #bg:not(.ok){display:none}
   #attr{position:absolute;right:8px;bottom:84px;z-index:3;font-size:10px;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 2px #000}
   #marks{position:absolute;inset:0;pointer-events:none}
   .poi{position:absolute;pointer-events:auto;cursor:pointer}
@@ -485,8 +486,8 @@
     </nav>
 
     <section id="stage" class="on">
-      <canvas id="bg"></canvas>
       <canvas id="cv"></canvas>
+      <canvas id="bg"></canvas>
       <div id="marks"></div>
       <div id="attr">Mapa base © Esri, USGS, NOAA</div>
       <div id="title"><svg width="34" height="22" viewBox="0 0 34 22" fill="none" style="margin:0 auto"><path d="M1 21 12 5l6 8 5-9 10 17z" fill="#fff" opacity=".92"/></svg><div class="t">Cordillera<br>Blanca</div></div>
