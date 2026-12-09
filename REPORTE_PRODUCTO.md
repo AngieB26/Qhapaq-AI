@@ -1,6 +1,6 @@
 # Reporte del producto · Qhapaq AI
 
-**Integrantes:** [COMPLETAR]
+**Integrantes:** Jair Alonso Mauricio Pezo, Edgar Adrián Ramírez Chávez, Marycielo Helen Bravo Ochante, Angelina Sharely Barrientos Quispe
 **Producto:** se ejecuta en local, ver README (`python app/generar_pronostico.py` y abrir `app/index.html`)
 **Video pitch:** [COMPLETAR link]
 
