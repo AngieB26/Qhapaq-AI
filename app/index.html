@@ -814,7 +814,7 @@ $('#loc').onclick=()=>{ state.zoom=1; layout(); select('huaraz'); };
 /* mover el mapa al norte o sur (arrastrando o con la rueda) */
 function moverMapa(dLat){ if(!REAL) return; MW.latC+=dLat; buildTerrainReal(); layout(); renderMap(); }
 (function(){ let y0=null, lat0=0, moved=false;
-  stage.addEventListener('pointerdown',e=>{ if(!REAL||e.target.closest('.poi,button,#card,#frost,#legend,#timeline,#mini')) return; y0=e.clientY; lat0=MW.latC; moved=false; });
+  stage.addEventListener('pointerdown',e=>{ if(!REAL||e.target.closest('.poi,button,input,#card,#frost,#legend,#bottom,#timeline,#mini')) return; y0=e.clientY; lat0=MW.latC; moved=false; });
   window.addEventListener('pointermove',e=>{ if(y0===null) return; const dy=e.clientY-y0; if(Math.abs(dy)>4) moved=true; if(moved) stage.style.cursor='grabbing'; });
   window.addEventListener('pointerup',e=>{ if(y0===null) return; const dy=e.clientY-y0; y0=null; stage.style.cursor=''; if(!moved) return;
     const degPx=MW.span/(H*geo.s); MW.latC=lat0+dy*degPx; buildTerrainReal(); layout(); renderMap(); });
