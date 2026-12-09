@@ -508,6 +508,9 @@ const POIS = [
   { lat:-9.0481, lon:-77.8089, id:'caraz',   name:'Caraz',             kind:'town', x:.163, y:.166, elev:2256, region:'Áncash, Perú' },
   { lat:-9.1403, lon:-77.7463, id:'yungay',  name:'Yungay',            kind:'town', x:.255, y:.382, elev:2458, region:'Áncash, Perú' },
   { lat:-9.1219, lon:-77.6045, id:'huascaran',name:'Nevado Huascarán', kind:'peak', x:.490, y:.223, elev:6768, region:'Parque Nacional Huascarán' },
+  { lat:-9.2807, lon:-77.6458, id:'carhuaz', name:'Carhuaz', kind:'town', x:.3, y:.5, elev:2638, region:'Áncash, Perú' },
+  { lat:-9.7226, lon:-77.4570, id:'recuay', name:'Recuay', kind:'town', x:.3, y:.5, elev:3431, region:'Áncash, Perú' },
+  { lat:-9.8081, lon:-77.4492, id:'catac', name:'Catac', kind:'town', x:.3, y:.5, elev:3600, region:'Áncash, Perú' },
   { lat:-8.8833, lon:-77.65, id:'alpamayo',name:'Nevado Alpamayo',   kind:'peak', x:.570, y:.576, elev:5947, region:'Parque Nacional Huascarán' },
 ];
 
@@ -723,7 +726,7 @@ function buildMarks(){
   }
   layout();
 }
-function select(id){ state.sel=id; if(REAL){ const p=POIS.find(q=>q.id===id); if(p&&(p.y<.12||p.y>.88)){ MW.latC=p.lat; buildTerrainReal(); layout(); renderMap(); } } $('#place').value=id; for(const el of marks.children) el.classList.toggle('sel',el.dataset.id===id); renderCard(); }
+function select(id){ state.sel=id; if(REAL){ const p=POIS.find(q=>q.id===id); if(p&&(p.y<.2||p.y>.8)){ MW.latC=p.lat; buildTerrainReal(); layout(); renderMap(); } } $('#place').value=id; for(const el of marks.children) el.classList.toggle('sel',el.dataset.id===id); renderCard(); }
 
 /* ---------- tarjeta de información ---------- */
 function iconFor(t,rh){
@@ -808,6 +811,15 @@ $('#place').addEventListener('change',e=>select(e.target.value));
 $('#zin').onclick=()=>{ state.zoom=Math.min(3,state.zoom*1.25); layout(); };
 $('#zout').onclick=()=>{ state.zoom=Math.max(zoomMin(),state.zoom/1.25); layout(); };
 $('#loc').onclick=()=>{ state.zoom=1; layout(); select('huaraz'); };
+/* mover el mapa al norte o sur (arrastrando o con la rueda) */
+function moverMapa(dLat){ if(!REAL) return; MW.latC+=dLat; buildTerrainReal(); layout(); renderMap(); }
+(function(){ let y0=null, lat0=0, moved=false;
+  stage.addEventListener('pointerdown',e=>{ if(!REAL||e.target.closest('.poi,button,#card,#frost,#legend,#timeline,#mini')) return; y0=e.clientY; lat0=MW.latC; moved=false; });
+  window.addEventListener('pointermove',e=>{ if(y0===null) return; const dy=e.clientY-y0; if(Math.abs(dy)>4) moved=true; if(moved) stage.style.cursor='grabbing'; });
+  window.addEventListener('pointerup',e=>{ if(y0===null) return; const dy=e.clientY-y0; y0=null; stage.style.cursor=''; if(!moved) return;
+    const degPx=MW.span/(H*geo.s); MW.latC=lat0+dy*degPx; buildTerrainReal(); layout(); renderMap(); });
+  stage.addEventListener('wheel',e=>{ if(!REAL) return; e.preventDefault(); moverMapa(-Math.sign(e.deltaY)*0.06); },{passive:false});
+})();
 $('#infoBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#infoPop').classList.toggle('open'); });
 $('#dateChip').addEventListener('click',e=>{ if(e.target.closest('#hourPop')) return; $('#hourPop').classList.toggle('open'); });
 document.addEventListener('click',e=>{ if(!e.target.closest('#infoBtn')&&!e.target.closest('#infoPop')) $('#infoPop').classList.remove('open'); if(!e.target.closest('#dateChip')) $('#hourPop').classList.remove('open'); });
@@ -1204,22 +1216,20 @@ $('#play').innerHTML=playSvg;
 })();
 buildTerrain(); buildTicks(); buildDays(); renderLegend(); buildMarks(); update();
 
-/* ---------- listas desplegables propias (reemplazan la lista nativa) ---------- */
+/* ---------- listas desplegables propias (reemplazan la lista nativa: mouse, táctil y teclado) ---------- */
 (function(){
   let dd=null,cur=null;
   const close=()=>{ if(dd){ dd.remove(); dd=null; cur=null; } };
-  document.addEventListener('mousedown',e=>{
-    const sel=e.target.closest&&e.target.closest('select');
-    if(dd&&!(e.target.closest&&e.target.closest('.ddl'))&&sel!==cur) close();
+  const selOf=t=>{ if(!t||!t.closest) return null; const s=t.closest('select'); if(s) return s; const l=t.closest('label'); return l?l.querySelector('select'):null; };
+  function open(sel){
     if(!sel||sel.disabled) return;
-    e.preventDefault(); sel.focus();
     if(dd&&cur===sel){ close(); return; }
-    close(); cur=sel;
-    const app=$('#app'), ar=app.getBoundingClientRect(), k=ar.width/app.offsetWidth, r=sel.getBoundingClientRect();
+    close(); cur=sel; sel.focus({preventScroll:true});
+    const app=$('#app'), ar=app.getBoundingClientRect(), k=ar.width/app.offsetWidth, r=(sel.closest('label')||sel).getBoundingClientRect();
     dd=document.createElement('div'); dd.className='ddl';
     [...sel.options].forEach((op,i)=>{ const o=document.createElement('div'); o.className='o'+(i===sel.selectedIndex?' on':'');
       o.innerHTML='<span>'+op.textContent+'</span><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
-      o.onmousedown=ev=>{ ev.preventDefault(); ev.stopPropagation(); sel.selectedIndex=i; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); };
+      o.addEventListener('click',ev=>{ ev.preventDefault(); ev.stopPropagation(); sel.selectedIndex=i; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); });
       dd.appendChild(o); });
     app.appendChild(dd);
     const w=Math.max(r.width/k,200); dd.style.minWidth=w+'px';
@@ -1228,8 +1238,21 @@ buildTerrain(); buildTicks(); buildDays(); renderLegend(); buildMarks(); update(
     if(left+dd.offsetWidth>AW-8) left=Math.max(8,AW-dd.offsetWidth-8);
     dd.style.left=left+'px'; dd.style.top=top+'px';
     const on=dd.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest'});
+  }
+  /* evita que el navegador abra su propia lista */
+  document.addEventListener('pointerdown',e=>{ if(selOf(e.target)) e.preventDefault(); },true);
+  document.addEventListener('mousedown',e=>{ if(selOf(e.target)) e.preventDefault(); },true);
+  document.addEventListener('click',e=>{
+    const sel=selOf(e.target);
+    if(dd&&!(e.target.closest&&e.target.closest('.ddl'))&&sel!==cur) close();
+    if(!sel) return;
+    e.preventDefault(); open(sel);
   },true);
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ close(); return; }
+    const a=document.activeElement;
+    if(a&&a.tagName==='SELECT'&&(e.key==='Enter'||e.key===' '||(e.key==='ArrowDown'&&e.altKey))){ e.preventDefault(); open(a); }
+  },true);
   window.addEventListener('resize',close);
   document.addEventListener('scroll',close,true);
 })();
