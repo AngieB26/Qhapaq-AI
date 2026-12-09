@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qhapaq AI · Pronóstico de alta resolución para la Cordillera Blanca</title>
+<style>
+  :root{
+    --bg:#06121f; --bar:#071626; --panel:rgba(8,22,38,.84); --line:rgba(130,185,225,.22);
+    --cy:#19d3e6; --tx:#eaf4fb; --mut:#9db3c6; --amber:#f5a623; --green:#35d07f; --red:#ff5a4f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--tx);font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block}
+
+  #app{display:grid;grid-template-rows:76px 1fr;position:absolute;left:0;top:0;transform-origin:0 0;width:1536px;height:864px}
+
+  /* ---------- barra superior ---------- */
+  header{display:flex;align-items:center;gap:12px;padding:0 18px 0 24px;background:var(--bar);border-bottom:1px solid var(--line);position:relative;z-index:20}
+  .brand{display:flex;align-items:center;gap:10px;margin-right:14px;min-width:290px}
+  .brand .name{font-size:27px;font-weight:700;letter-spacing:.5px;line-height:1}
+  .brand .name b{color:var(--cy)}
+  .brand .sub{font-size:13px;color:var(--mut);line-height:1.2;margin-top:3px}
+  .chip{position:relative;display:flex;align-items:center;gap:10px;height:46px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);font-size:17px;white-space:nowrap}
+  .chip select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--tx);font:inherit;outline:0;cursor:pointer;padding-right:22px}
+  .chip select option{background:#0b2036;color:var(--tx)}
+  .chip .chev{position:absolute;right:16px;pointer-events:none;opacity:.8}
+  .chip.sel{min-width:210px}
+  .chip.accent{border-color:rgba(25,211,230,.45)}
+  .chip.accent .t{font-weight:600}
+  .chip .sep{width:1px;height:22px;background:var(--line)}
+  .spacer{flex:1}
+  .avatar{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:rgba(255,255,255,.05)}
+  .pop{position:absolute;top:56px;right:0;z-index:40;background:#0a2036;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
+  .pop.open{display:block}
+  #hourPop{width:290px}
+  #hourPop .g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  #hourPop button{padding:7px 0;border-radius:8px;border:1px solid var(--line);font-size:14px}
+  #hourPop button.on{background:var(--cy);color:#04202a;font-weight:700;border-color:var(--cy)}
+  #infoPop{width:330px;font-size:14px;line-height:1.45;color:var(--mut);left:0;right:auto}
+  #infoPop b{color:var(--tx)}
+
+  /* ---------- cuerpo ---------- */
+  main{display:grid;grid-template-columns:76px 1fr;min-height:0}
+  nav{background:var(--bar);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:10px;z-index:15}
+  nav .ib{width:52px;height:46px;border-radius:12px;display:grid;place-items:center;color:var(--mut);position:relative;transition:.15s}
+  nav .ib:hover{background:rgba(255,255,255,.06);color:var(--tx)}
+  nav .ib.on{background:rgba(25,211,230,.14);color:var(--cy);box-shadow:inset 0 0 0 1px rgba(25,211,230,.5)}
+  nav .dot{position:absolute;top:8px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--cy)}
+  nav .grow{flex:1}
+
+  #stage{position:relative;overflow:hidden;background:#0a1d30}
+  #cv{position:absolute;image-rendering:auto}
+  #marks{position:absolute;inset:0;pointer-events:none}
+  .poi{position:absolute;pointer-events:auto;cursor:pointer}
+  .poi .d{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:2px solid #0a1d30;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+  .poi.sel .d{width:16px;height:16px;margin:-8px 0 0 -8px;background:#0a3a58;border:3px solid #fff;box-shadow:0 0 0 4px rgba(25,211,230,.45),0 0 18px rgba(25,211,230,.8)}
+  .poi .l{position:absolute;left:12px;top:-22px;background:rgba(7,20,34,.82);border:1px solid var(--line);border-radius:9px;padding:5px 10px 5px;white-space:nowrap;backdrop-filter:blur(4px);line-height:1.2}
+  .poi .l b{display:block;font-size:15px;font-weight:650}
+  .poi .l span{font-size:13px;color:#c8d8e6}
+  .poi.peak .l{display:flex;gap:7px;align-items:flex-start}
+  .poi.peak .l svg{margin-top:2px;color:#cfe7f7}
+  .poi.sel .l{border-color:rgba(25,211,230,.7)}
+  .poi:hover .l{border-color:rgba(255,255,255,.55)}
+  #title{position:absolute;text-align:center;pointer-events:none;color:#eaf6ff;text-shadow:0 2px 12px rgba(0,30,60,.9)}
+  #title .t{font-size:15px;letter-spacing:7px;font-weight:600;margin-top:6px}
+
+  .glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  #mini{position:absolute;left:22px;top:22px;width:104px;height:128px;border-radius:16px;padding:8px 8px 6px;background:linear-gradient(160deg,rgba(8,22,38,.78),rgba(8,22,38,.45));border:1px solid var(--line)}
+  #mini .lb{position:absolute;left:12px;bottom:8px;font-size:12px;line-height:1.2;color:#dbe9f4}
+
+  #zoom{position:absolute;left:22px;bottom:228px;display:flex;flex-direction:column;gap:0}
+  #zoom .zb{width:44px;height:44px;display:grid;place-items:center;font-size:24px;line-height:1}
+  #zoom .z1{border-radius:12px 12px 0 0;border-bottom:0}
+  #zoom .z2{border-radius:0 0 12px 12px}
+  #loc{margin-top:10px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+  #scale{position:absolute;left:84px;bottom:232px;font-size:13px;color:#e6f1f9;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+  #scale .bar{position:relative;height:9px;border:2px solid #fff;border-top:0;margin-top:5px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  #scale .row{display:flex;justify-content:space-between}
+
+  /* ---------- tarjeta ---------- */
+  #card{position:absolute;right:28px;top:28px;width:402px;border-radius:20px;padding:22px 24px 20px}
+  #card .hd{display:flex;align-items:flex-start;gap:12px}
+  #card h2{font-size:27px;font-weight:650;line-height:1.1}
+  #card .loc{font-size:14px;color:var(--mut);margin-top:4px}
+  #card .star{margin-left:auto;color:#cfe0ee;padding:2px}
+  #card .star.on{color:#ffd24a}
+  #card .star.on svg{fill:#ffd24a}
+  #card .temp{display:flex;align-items:center;gap:14px;margin:12px 0 4px}
+  #card .big{font-size:60px;font-weight:500;line-height:1;letter-spacing:-1px}
+  #card .big small{font-size:34px;font-weight:400;vertical-align:top;margin-left:2px;position:relative;top:4px}
+  #card .feel{margin-left:auto;font-size:15px;color:var(--mut);align-self:center}
+  #card .feel b{color:var(--tx)}
+  #card .met{display:grid;grid-template-columns:.95fr 1.25fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:16px 0;padding:14px 0}
+  #card .m{display:flex;gap:8px;align-items:center;padding:0 9px;border-left:1px solid var(--line);white-space:nowrap}
+  #card .m:first-child{border-left:0;padding-left:2px}
+  #card .m .k{font-size:12.5px;color:var(--mut)}
+  #card .m .v{font-size:16px;font-weight:600;margin-top:1px}
+  #card .m .v i{font-style:normal;font-size:13px;color:#cfe0ee;font-weight:500;display:flex;align-items:center;gap:5px;margin-top:2px}
+  #ai{border-radius:14px;padding:16px 18px 18px;background:linear-gradient(150deg,rgba(25,211,230,.13),rgba(25,211,230,.03));border:1px solid rgba(25,211,230,.4);position:relative;overflow:hidden}
+  #ai .h{display:flex;align-items:center;gap:8px;color:var(--cy);font-weight:600;font-size:16px;margin-bottom:8px}
+  #ai .a{font-size:20px;font-weight:650;line-height:1.25;margin-bottom:8px}
+  #ai .b{font-size:15px;line-height:1.45;color:#d3e2ee;position:relative;z-index:1}
+  #ai svg.bgw{position:absolute;right:-6px;bottom:-4px;opacity:.5}
+
+  /* ---------- inferior ---------- */
+  #bottom{position:absolute;left:22px;right:22px;bottom:14px;display:flex;flex-direction:column;gap:12px}
+  #tl{border-radius:18px;height:88px;display:flex;align-items:center;padding:0 24px 0 22px;gap:18px}
+  #play{width:58px;height:58px;border-radius:50%;background:var(--cy);display:grid;place-items:center;color:#032130;flex:none;box-shadow:0 0 22px rgba(25,211,230,.45)}
+  #next{width:38px;height:38px;display:grid;place-items:center;color:var(--tx);flex:none}
+  #tl .vs{width:1px;height:46px;background:var(--line);flex:none}
+  #days{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;flex:none}
+  #days button{padding:9px 17px;border-radius:999px;font-size:15px;white-space:nowrap;color:#dbe8f2}
+  #days button.on{background:var(--cy);color:#032130;font-weight:650}
+  #track{position:relative;flex:1;height:64px;margin:0 8px}
+  #track .rail{position:absolute;left:0;right:0;top:36px;height:3px;border-radius:2px;background:rgba(190,215,235,.45)}
+  #track .fill{position:absolute;left:0;top:36px;height:3px;border-radius:2px;background:var(--cy);width:0}
+  #track .tk{position:absolute;top:32px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#dbe8f2}
+  #track .tkl{position:absolute;top:50px;transform:translateX(-50%);font-size:14px;color:#d6e4ef}
+  #track .th{position:absolute;top:28px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--cy);box-shadow:0 0 0 4px rgba(25,211,230,.3),0 0 14px rgba(25,211,230,.8);pointer-events:none}
+  #track .tip{position:absolute;top:0;transform:translateX(-50%);padding:4px 13px;border-radius:999px;background:var(--cy);color:#032130;font-weight:700;font-size:14px;pointer-events:none}
+  #track input{position:absolute;left:-10px;right:-10px;top:20px;width:calc(100% + 20px);height:34px;opacity:0;cursor:pointer;margin:0}
+
+  #lrow{display:flex;gap:16px;align-items:stretch}
+  #legend{flex:1;border-radius:16px;height:64px;display:flex;align-items:center;gap:26px;padding:0 24px}
+  #legend .nm{font-size:18px;white-space:nowrap;min-width:150px}
+  #lbar{flex:1;position:relative;height:50px;margin-right:6px}
+  #lbar .bar{position:absolute;left:0;right:0;top:4px;height:16px;border-radius:9px}
+  #lbar .t{position:absolute;top:28px;transform:translateX(-50%);font-size:14px;color:#d6e4ef}
+  #frost{width:380px;white-space:nowrap;border-radius:16px;height:64px;display:flex;align-items:center;gap:12px;padding:0 20px;border:1.5px solid var(--amber);background:rgba(60,38,6,.62);font-size:17px;text-align:left}
+  #frost .ch{margin-left:auto}
+  #frost b{font-weight:650}
+
+  @media (max-width:1100px){
+    .brand .sub{display:none}.brand{min-width:0}
+    #card{width:340px}
+    #frost{width:300px}
+  }
+
+  /* ---------- navegación solo íconos ---------- */
+  main{grid-template-columns:76px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  nav .ib::after{content:attr(data-tip);position:absolute;left:64px;top:50%;transform:translateY(-50%);background:#0a2036;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;white-space:nowrap;color:var(--tx);opacity:0;pointer-events:none;transition:.12s;z-index:60}
+  nav .ib:hover::after{opacity:1}
+  nav .dot{display:none}
+  nav .dot.show{display:block}
+  body:not([data-view=home]) .only-home{display:none}
+  #stage:not(.on){display:none}
+
+  /* ---------- páginas ---------- */
+  .page{display:none;overflow:auto;padding:26px 34px 30px;background:radial-gradient(1200px 500px at 70% -10%,rgba(25,211,230,.07),transparent),linear-gradient(180deg,#071a2c,#06121f)}
+  .page.on{display:block}
+  .ph{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+  .ph .num{width:38px;height:38px;border-radius:50%;background:var(--cy);color:#032130;display:grid;place-items:center;font-weight:700;font-size:19px;flex:none}
+  .ph h1{font-size:30px;font-weight:650;line-height:1.1}
+  .ph .sub{color:var(--mut);font-size:15px;margin-top:3px}
+  .ph .rt{margin-left:auto;display:flex;gap:12px;align-items:center}
+  .pn{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:22px 24px}
+  .pn h3{font-size:18px;font-weight:650;margin-bottom:14px}
+  .pill{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px}
+  .pill button{padding:8px 16px;border-radius:999px;font-size:15px;color:#dbe8f2;white-space:nowrap}
+  .pill button.on{background:var(--cy);color:#032130;font-weight:650}
+  .sel2{position:relative;display:flex;align-items:center;height:42px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);gap:8px}
+  .sel2 select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--tx);font:inherit;font-size:15px;outline:0;cursor:pointer;padding-right:18px}
+  .sel2 select option{background:#0b2036}
+  .sel2 svg.ch{position:absolute;right:12px;pointer-events:none;opacity:.8}
+  .btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 22px;border-radius:12px;background:var(--cy);color:#032130;font-weight:650;font-size:16px}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .note{font-size:13.5px;color:var(--mut);line-height:1.45}
+
+  /* capas */
+  .lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .lc{position:relative;border:1px solid var(--line);border-radius:16px;padding:22px 10px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;background:rgba(255,255,255,.03);font-size:16px;transition:.15s;min-height:132px;justify-content:center}
+  .lc small{color:var(--mut);font-size:14px;margin-top:-6px}
+  .lc:hover{background:rgba(255,255,255,.07)}
+  .lc.on{border-color:var(--cy);background:rgba(25,211,230,.1);box-shadow:inset 0 0 0 1px rgba(25,211,230,.5)}
+  .lc .ck{position:absolute;right:12px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--cy);color:#032130;display:none;place-items:center}
+  .lc.on .ck{display:grid}
+  .lc.off{opacity:.55;cursor:not-allowed}
+  .lc .soon{position:absolute;right:10px;top:10px;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+  .lbarbox{margin-top:20px;display:flex;align-items:center;gap:22px}
+
+  /* pronósticos */
+  .hcells{display:grid;gap:12px}
+  .hc{border:1px solid var(--line);border-radius:14px;padding:12px 6px 10px;text-align:center;background:rgba(255,255,255,.03)}
+  .hc.first{border-color:rgba(25,211,230,.55);background:rgba(25,211,230,.08)}
+  .hc .t{font-size:15px;color:#dbe8f2}
+  .hc .ic{display:flex;justify-content:center;margin:6px 0}
+  .hc .v{font-size:19px;font-weight:600}
+  .hc .v i{font-style:normal;font-size:15px;color:var(--mut);font-weight:500}
+  .chartbox{margin-top:16px}
+  .chartbox svg{width:100%;height:auto;display:block}
+  .vpills{display:flex;gap:8px;margin-bottom:6px}
+  .vpills button{padding:6px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;color:#dbe8f2}
+  .vpills button.on{background:rgba(25,211,230,.18);border-color:var(--cy);color:var(--cy)}
+
+  /* IA */
+  .iagrid{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:stretch}
+  .brainbox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:26px 24px}
+  .brainbox p{font-size:16px;line-height:1.45;color:#d3e2ee}
+  .frow{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+  .frow:last-child{border-bottom:0}
+  .frow .fi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(25,211,230,.12);color:var(--cy)}
+  .frow .ft{font-weight:650;font-size:17px;margin-bottom:3px}
+  .frow .fx{color:#c8d9e7;font-size:15px;line-height:1.4}
+  .frow.warn .fi{background:rgba(245,166,35,.16);color:var(--amber)}
+  .frow.bad .fi{background:rgba(255,90,79,.16);color:var(--red)}
+  .spin{width:18px;height:18px;border:3px solid rgba(3,33,48,.3);border-top-color:#032130;border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* comparativa */
+  .cmpgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+  table.tb{width:100%;border-collapse:collapse;font-size:15.5px}
+  table.tb th{text-align:left;font-weight:600;color:var(--mut);font-size:13.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.tb td{padding:13px 12px;border-bottom:1px solid rgba(130,185,225,.12)}
+  table.tb tr.best td{background:rgba(25,211,230,.08)}
+  table.tb td.n{font-variant-numeric:tabular-nums;font-weight:600}
+  table.tb .d{color:var(--mut);font-size:13.5px}
+  .bars{display:flex;align-items:flex-end;gap:14px;height:260px;padding:8px 6px 0;border-bottom:1px solid var(--line)}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+  .bar .bv{font-size:13px;margin-bottom:5px;font-variant-numeric:tabular-nums}
+  .bar .bb{width:100%;border-radius:7px 7px 0 0;background:linear-gradient(180deg,#5b8cff,#2c4fb8);min-height:2px}
+  .bar.best .bb{background:linear-gradient(180deg,#19d3e6,#0b8fb0)}
+  .bar.base .bb{background:linear-gradient(180deg,#8896a5,#566372)}
+  .barl{display:flex;gap:14px;padding:8px 6px 0}
+  .barl span{flex:1;text-align:center;font-size:13px;color:var(--mut)}
+
+  /* zona */
+  .hero{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);height:330px}
+  .hero svg.bg{position:absolute;inset:0;width:100%;height:100%}
+  .hero .tx{position:absolute;left:28px;top:26px;width:470px;padding:20px 24px;border-radius:16px;background:rgba(6,18,32,.72);backdrop-filter:blur(8px);border:1px solid var(--line)}
+  .hero .tx h2{font-size:26px;margin:6px 0 10px;display:flex;align-items:center;gap:10px}
+  .hero .tx p{font-size:16px;line-height:1.5;color:#d3e2ee}
+  .kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+  .kc{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:var(--panel)}
+  .kc .big{font-size:28px;font-weight:650;line-height:1.1}
+  .kc .sm{font-size:14.5px;color:var(--mut);margin-top:3px}
+
+  /* alertas */
+  .al{display:flex;align-items:center;gap:18px;border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-bottom:14px;background:var(--panel)}
+  .al.moderado{border-color:var(--amber);background:rgba(60,38,6,.55)}
+  .al.alto{border-color:var(--red);background:rgba(70,14,10,.55)}
+  .al .ai{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:none}
+  .al .tt{font-size:19px;font-weight:650}
+  .al .ww{font-size:15px;color:#d3e2ee;margin-top:4px}
+  .al .tg{margin-left:auto;position:relative;width:58px;height:32px;border-radius:999px;background:#3a4a5a;flex:none;transition:.15s}
+  .al .tg::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+  .al .tg.on{background:var(--cy)}
+  .al .tg.on::after{left:30px}
+
+  /* reportes */
+  .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .rc{display:flex;flex-direction:column;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;padding:26px 14px;background:rgba(255,255,255,.03);font-size:17px;text-align:center;transition:.15s;color:var(--cy)}
+  .rc:hover{background:rgba(25,211,230,.1);border-color:var(--cy)}
+  .rc span{color:var(--tx)}
+  .rc small{color:var(--mut);font-size:13.5px}
+  .rc .spin{border-color:rgba(25,211,230,.3);border-top-color:var(--cy)}
+  .dl{color:var(--cy);padding:4px}
+  .empty{color:var(--mut);padding:16px 12px;font-size:15px}
+
+  /* acerca */
+  .flow{max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .fb{width:100%;border-radius:14px;padding:20px 24px;text-align:center;background:#12344a;border:1px solid rgba(130,185,225,.2)}
+  .fb b{display:block;font-size:20px;margin-bottom:4px}
+  .fb span{font-size:15px;color:#a9d6f5}
+  .fb.app{background:#050d16;border:1.5px solid var(--cy)}
+  .farrow{color:#cfe0ee;font-size:22px;line-height:1}
+  .chips{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  .chips div{border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:14.5px;background:rgba(255,255,255,.04)}
+  .chips b{color:var(--cy)}
+
+  /* ---------- ventana de cumbre ---------- */
+  .vgrid{display:grid;grid-template-columns:430px 1fr;gap:18px;margin-bottom:14px}
+  .verd{display:flex;flex-direction:column;gap:12px;border-width:1.5px}
+  .verd .big{display:flex;align-items:center;gap:16px}
+  .verd .dot{width:64px;height:64px;border-radius:50%;flex:none;box-shadow:0 0 28px currentColor}
+  .verd .vt{font-size:28px;font-weight:700;line-height:1.1}
+  .verd .vs{font-size:15px;color:#d3e2ee;margin-top:3px}
+  .verd .plan{font-size:17px;line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+  .verd .plan b{color:var(--cy)}
+  .verd .why{font-size:14.5px;color:#c8d9e7;line-height:1.45}
+  .fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .fc{border:1px solid var(--line);border-radius:16px;padding:18px 16px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+  .fc .k{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:8px}
+  .fc .k i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .fc .v{font-size:30px;font-weight:650;line-height:1.1}
+  .fc .v small{font-size:16px;font-weight:500;color:var(--mut)}
+  .fc .r{font-size:13px;color:var(--mut);line-height:1.35;margin-top:auto}
+  .hbar{position:relative;display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:30px}
+  .hbar .c{height:38px;border-radius:6px;opacity:.9}
+  .hbar .lb{font-size:12.5px;color:#cfe0ee;text-align:center;margin-top:5px}
+  .hwin{position:absolute;top:-6px;height:50px;border:2px solid var(--cy);border-radius:10px;pointer-events:none;box-shadow:0 0 14px rgba(25,211,230,.45)}
+  .hwin span{position:absolute;top:-22px;font-size:12.5px;font-weight:650;color:var(--cy);white-space:nowrap;transform:translateX(-50%)}
+  .dgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .dc{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.03);text-align:left;transition:.15s}
+  .dc:hover{background:rgba(255,255,255,.07)}
+  .dc.on{border-color:var(--cy);background:rgba(25,211,230,.1)}
+  .dc .d{font-size:15px;color:#dbe8f2}
+  .dc .vv{display:flex;align-items:center;gap:8px;font-weight:650;font-size:16.5px;margin:6px 0 2px}
+  .dc .vv i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .dc .s{font-size:13.5px;color:var(--mut)}
+  .vact{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}
+  .btn.wa{background:#25d366;color:#04200f}
+
+  /* ---------- estilo para el agricultor: letras grandes, alto contraste ---------- */
+  #v-chacra{font-size:18px}
+  #v-chacra .note{font-size:15.5px;color:#c9d9e6}
+  #v-chacra h3{font-size:21px}
+  #v-chacra .btn{height:54px;font-size:18px;padding:0 26px}
+  #v-chacra .why li{font-size:18px;line-height:1.45}
+  #v-chacra .dc .d{font-size:17px}#v-chacra .dc .vv{font-size:20px}#v-chacra .dc .s{font-size:15px}
+  #v-chacra .sel2,#v-chacra select{font-size:17px}
+  /* ---------- celular ---------- */
+  body.phone #app{grid-template-rows:56px 1fr}
+  body.phone header{padding:0 10px;gap:8px;overflow-x:auto}
+  body.phone .brand{min-width:0;margin-right:6px}body.phone .brand .name{font-size:20px}body.phone .brand .sub{display:none}
+  body.phone .chip{height:40px;padding:0 12px;font-size:15px}
+  body.phone main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 62px}
+  body.phone nav{order:2;flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--line);padding:0 6px;gap:0}
+  body.phone nav .ib{flex:1;height:52px}body.phone nav .ib::after{display:none}body.phone nav .grow{display:none}
+  body.phone .page{padding:14px 12px 20px}
+  body.phone .ph h1{font-size:25px}
+  body.phone .vgrid{grid-template-columns:minmax(0,1fr)!important}
+  body.phone .dgrid{display:flex;overflow-x:auto;gap:10px;padding-bottom:6px}body.phone .dgrid .dc{min-width:150px;flex:none}
+  body.phone .rt{width:100%;flex-wrap:wrap;margin-left:0}body.phone .rt>*{flex:1 1 100%;min-width:0}
+  body.phone .brand .name{white-space:nowrap}body.phone .brand .name br{display:none}
+  body.phone #card{display:none}
+  body.phone #title{display:none}
+  body.phone .chip.accent{display:none}
+  body.phone header .only-home{display:none!important}
+  body.phone #v-chacra .vt{font-size:28px!important}
+  body.phone #v-chacra .btn{flex:1 1 100%;justify-content:center}
+  body.phone #frost{width:calc(100% - 20px)}
+  body.phone #card{width:calc(100% - 20px);max-width:340px}
+
+  /* ---------- brillo y reflejo al presionar el menú ---------- */
+  nav .ib{overflow:hidden;transition:background .2s,color .2s,box-shadow .25s,transform .12s}
+  nav .ib:hover{box-shadow:0 0 14px rgba(25,211,230,.35)}
+  nav .ib:active{transform:scale(.92)}
+  nav .ib.on{box-shadow:inset 0 0 0 1px rgba(25,211,230,.55),0 0 18px rgba(25,211,230,.45)}
+  nav .ib.on svg{filter:drop-shadow(0 0 5px rgba(25,211,230,.9))}
+  nav .ib.pulse{animation:ibpulse .6s ease-out}
+  nav .ib.pulse::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:ibshine .55s ease-out}
+  @keyframes ibshine{to{transform:translateX(120%)}}
+  @keyframes ibpulse{0%{box-shadow:0 0 0 0 rgba(25,211,230,.7)}100%{box-shadow:0 0 0 16px rgba(25,211,230,0)}}
+
+  /* ---------- listas desplegables propias ---------- */
+  .ddl{position:absolute;z-index:200;background:rgba(9,26,44,.97);border:1px solid rgba(25,211,230,.35);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03);backdrop-filter:blur(10px);max-height:320px;overflow:auto;animation:ddin .14s ease-out}
+  @keyframes ddin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .ddl .o{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:10px;font-size:17px;color:var(--tx);cursor:pointer;white-space:nowrap}
+  .ddl .o:hover,.ddl .o.hl{background:rgba(25,211,230,.14)}
+  .ddl .o.on{color:var(--cy);font-weight:650}
+  .ddl .o .ck{margin-left:auto;width:16px;opacity:0}.ddl .o.on .ck{opacity:1}
+  body.phone .ddl .o{min-height:52px;font-size:18px}
+</style>
+</head>
+<body data-view="home">
+<div id="app">
+  <header>
+    <div class="brand">
+      <svg width="64" height="46" viewBox="0 0 64 46" fill="none"><path d="M2 42 20 14l7 9 11-19 24 38z" fill="#0d3d57" stroke="#19d3e6" stroke-width="2" stroke-linejoin="round"/><path d="M33 12l5-8 6 10-3-1-3 4-3-3z" fill="#fff" opacity=".9"/><path d="M12 30l8-14 5 7-6 3z" fill="#19d3e6" opacity=".35"/></svg>
+      <div>
+        <div class="name">QHAPAQ <b>AI</b></div>
+      </div>
+    </div>
+
+    <label class="chip sel only-home" style="width:276px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <select id="place"></select>
+      <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    </label>
+
+    <label class="chip sel only-home" style="width:240px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>
+      <select id="varSel"></select>
+      <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    </label>
+
+    <div class="chip accent" style="position:relative">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--cy)" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+      <span class="t">Qhapaq AI</span>
+      <button id="infoBtn" aria-label="Información del modelo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="opacity:.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+      <div class="pop" id="infoPop"><b>Qhapaq AI</b><br>Un modelo de inteligencia artificial que mejora el pronóstico del tiempo para tu zona de la Cordillera Blanca.<br><br><b>Te avisa de:</b> temperatura, humedad y viento.</div>
+    </div>
+
+    <div class="chip" id="srcChip" style="display:none"><span id="srcTxt" style="font-size:13px"></span></div>
+    <div class="spacer"></div>
+
+    <div class="chip only-home" id="dateChip" style="cursor:pointer;position:relative">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+      <span id="dateTxt">Mar, 08 dic</span><span class="sep"></span><span id="hourTxt">10:00</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      <div class="pop" id="hourPop"><div class="g" id="hourGrid"></div></div>
+    </div>
+  </header>
+
+  <main>
+    <nav>
+      <button class="ib on" data-screen="home" data-tip="Inicio" aria-label="Inicio"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+      <button class="ib" data-screen="chacra" data-tip="Mi chacra · Alerta de helada" aria-label="Mi chacra · Alerta de helada"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/><path d="M5 21h14"/></svg></button>
+      <button class="ib" data-screen="pronosticos" data-tip="Pronósticos" aria-label="Pronósticos"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+      <button class="ib" data-screen="ia" data-tip="Análisis con IA" aria-label="Análisis con IA"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V4a3 3 0 0 0-3 0z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/><path d="M9 9h1.5M13.5 15H15M12 8v8"/></svg></button>
+      <button class="ib" data-screen="alertas" data-tip="Alertas y notificaciones" aria-label="Alertas y notificaciones"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dot" id="bellDot"></span></button>
+      <button class="ib" data-screen="acerca" data-tip="Acerca de Qhapaq AI" aria-label="Acerca de Qhapaq AI"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+    </nav>
+
+    <section id="stage" class="on">
+      <canvas id="cv"></canvas>
+      <div id="marks"></div>
+      <div id="title"><svg width="34" height="22" viewBox="0 0 34 22" fill="none" style="margin:0 auto"><path d="M1 21 12 5l6 8 5-9 10 17z" fill="#fff" opacity=".92"/></svg><div class="t">Cordillera<br>Blanca</div></div>
+
+      <div id="mini">
+        <svg viewBox="0 0 60 80" width="66" height="78" style="margin-left:6px"><path d="M22 3 34 8l9-3 7 9-2 10 6 10-2 10-8 6 2 10-8 14-10-4-8-10L8 47 3 38l7-10 4-10 6-8z" fill="rgba(210,225,238,.30)" stroke="rgba(230,240,248,.8)" stroke-width="1" stroke-linejoin="round"/><rect x="15" y="32" width="6" height="6" fill="#19d3e6" stroke="#fff" stroke-width="1"/></svg>
+        <div class="lb">Áncash<br>Perú</div>
+      </div>
+
+      <div id="zoom">
+        <button class="glass zb z1" id="zin" aria-label="Acercar">+</button>
+        <button class="glass zb z2" id="zout" aria-label="Alejar">−</button>
+        <button class="glass" id="loc" aria-label="Centrar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+      </div>
+      <div id="scale"><div class="row"><span id="s0">0</span><span id="s1">10</span><span id="s2">20</span><span id="s3">30 km</span></div><div class="bar" id="sbar" style="width:158px"></div></div>
+
+      <aside id="card" class="glass"></aside>
+
+      <div id="bottom">
+        <div id="tl" class="glass">
+          <button id="play" aria-label="Reproducir"></button>
+          <button id="next" aria-label="Siguiente hora"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7z"/><rect x="17" y="5" width="2.4" height="14" rx="1"/></svg></button>
+          <span class="vs"></span>
+          <div id="days"></div>
+          <div id="track">
+            <div class="rail"></div><div class="fill" id="fill"></div>
+            <div id="ticks"></div>
+            <div class="th" id="thumb"></div><div class="tip" id="tip">10:00</div>
+            <input type="range" id="slider" min="0" max="23" step="1" value="10" aria-label="Hora del pronóstico">
+          </div>
+        </div>
+        <div id="lrow">
+          <div id="legend" class="glass"><div class="nm" id="lname">Temperatura (°C)</div><div id="lbar"></div></div>
+          <button id="frost"></button>
+        </div>
+      </div>
+    </section>
+    <section class="page" id="v-chacra"></section>
+    <section class="page" id="v-pronosticos"></section>
+    <section class="page" id="v-ia"></section>
+    <section class="page" id="v-alertas"></section>
+    <section class="page" id="v-acerca"></section>
+  </main>
+</div>
+
+<script src="pronostico.js" onerror="void 0"></script>
+<script>
+/* =====================================================================
+   QHAPAQ AI · Pantalla 1 (mapa de pronóstico)
+   ---------------------------------------------------------------------
+   Los datos del mapa son una SIMULACIÓN (relieve + gradiente térmico) para poder
+   ver y probar la interfaz. Para conectar el modelo real, implementa
+   getGrid(variable, dayIdx, hour) más abajo: debe devolver
+   { rows:70, cols:35, data:Float32Array(70*35) }  (fila 0 = sur, columna 0 = oeste)
+   con la predicción del modelo en las unidades de la variable (°C, %, m/s).
+   ===================================================================== */
+
+const W = 840, H = 444;                       // resolución interna del mapa
+let KM_ANCHO = 280;                         // km que cubre el ancho del mapa (referencia de la escala)
+
+const VARS = {
+  T : { label:'Temperatura',       unit:'°C',  min:-12, max:24,
+        stops:[[-12,'#6a1fd6'],[-8,'#3342ee'],[-4,'#1f8ff2'],[0,'#14d3e3'],[4,'#1fd9a2'],[8,'#9fe04a'],[12,'#f4e03a'],[16,'#fa9a2a'],[20,'#f4572a'],[24,'#e32228']],
+        ticks:[-12,-8,-4,0,4,8,12,16,20,24] },
+  RH: { label:'Humedad relativa',  unit:'%',   min:0, max:100,
+        stops:[[0,'#9a5b24'],[25,'#d8b447'],[50,'#7fd3a0'],[75,'#2aa4c9'],[100,'#1b4fb0']], ticks:[0,20,40,60,80,100] },
+  W : { label:'Viento (km/h)', unit:'km/h', min:0, max:40,
+        stops:[[0,'#e3ebf2'],[10,'#7fd3e8'],[20,'#f4d35e'],[30,'#f08a3c'],[40,'#d6402f']], ticks:[0,10,20,30,40] },
+  U : { label:'Viento U (este-oeste)', unit:'m/s', min:-6, max:6,
+        stops:[[-6,'#2b5fd9'],[-2,'#62b9ea'],[0,'#e3ebf2'],[2,'#f4b567'],[6,'#d6402f']], ticks:[-6,-4,-2,0,2,4,6] },
+  V : { label:'Viento V (norte-sur)', unit:'m/s', min:-6, max:6,
+        stops:[[-6,'#2b5fd9'],[-2,'#62b9ea'],[0,'#e3ebf2'],[2,'#f4b567'],[6,'#d6402f']], ticks:[-6,-4,-2,0,2,4,6] },
+};
+
+const POIS = [
+  { lat:-9.5277, lon:-77.5278, id:'huaraz',  name:'Huaraz',            kind:'town', x:.318, y:.530, elev:3090, region:'Áncash, Perú' },
+  { lat:-9.0481, lon:-77.8089, id:'caraz',   name:'Caraz',             kind:'town', x:.163, y:.166, elev:2256, region:'Áncash, Perú' },
+  { lat:-9.1403, lon:-77.7463, id:'yungay',  name:'Yungay',            kind:'town', x:.255, y:.382, elev:2458, region:'Áncash, Perú' },
+  { lat:-9.1219, lon:-77.6045, id:'huascaran',name:'Nevado Huascarán', kind:'peak', x:.490, y:.223, elev:6768, region:'Parque Nacional Huascarán' },
+  { lat:-8.8833, lon:-77.65, id:'alpamayo',name:'Nevado Alpamayo',   kind:'peak', x:.570, y:.576, elev:5947, region:'Parque Nacional Huascarán' },
+];
+
+
+/* ---------- datos reales del modelo (pronostico.js, generado por app/generar_pronostico.py) ---------- */
+const REAL = (()=>{
+  const P=window.PRONOSTICO; if(!P||!P.times||!P.times.length) return null;
+  const dec=(b,sc)=>{ const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const a=new Int16Array(u.buffer); const f=new Float32Array(a.length); for(let i=0;i<a.length;i++) f[i]=a[i]/sc; return f; };
+  const R={P, NT:P.times.length, rows:P.rows, cols:P.cols, lats:P.lats, lons:P.lons, N:P.rows*P.cols};
+  R.dem=dec(P.dem,1); for(const k of ['RH','T','U','V']) R[k]=dec(P[k],100);
+  R.lat0=P.lats[0]; R.lat1=P.lats[P.rows-1]; R.lon0=P.lons[0]; R.lon1=P.lons[P.cols-1];
+  // media regional reducida a 3000 m (para las funciones antiguas basadas en altitud)
+  R.t3=new Float32Array(R.NT); R.rh=new Float32Array(R.NT); R.u=new Float32Array(R.NT); R.v=new Float32Array(R.NT);
+  let adj=0; for(let c=0;c<R.N;c++) adj+=6.5*(R.dem[c]-3000)/1000; adj/=R.N;
+  for(let i=0;i<R.NT;i++){ let a=0,b=0,c2=0,d=0; const o=i*R.N; for(let c=0;c<R.N;c++){ a+=R.T[o+c]; b+=R.RH[o+c]; c2+=R.U[o+c]; d+=R.V[o+c]; } R.t3[i]=a/R.N+adj; R.rh[i]=b/R.N; R.u[i]=c2/R.N; R.v[i]=d/R.N; }
+  const t0=P.times[0], d0=new Date(Date.UTC(+t0.slice(0,4),+t0.slice(4,6)-1,+t0.slice(6,8),+t0.slice(8,10)-5));
+  R.base=new Date(d0.getUTCFullYear(),d0.getUTCMonth(),d0.getUTCDate());
+  R.ndias=Math.floor(R.NT/24);
+  return R;
+})();
+const rIdx=(day,h)=>REAL? Math.max(0,Math.min(REAL.NT-1,day*24+h)) : 0;
+function bil(arr,i,lat,lon){
+  const R=REAL, fy=clamp((lat-R.lat0)/(R.lat1-R.lat0),0,1)*(R.rows-1), fx=clamp((lon-R.lon0)/(R.lon1-R.lon0),0,1)*(R.cols-1);
+  const y0=Math.floor(fy), x0=Math.floor(fx), y1=Math.min(R.rows-1,y0+1), x1=Math.min(R.cols-1,x0+1), ty=fy-y0, tx=fx-x0, o=i*R.N, c=R.cols;
+  return arr[o+y0*c+x0]*(1-tx)*(1-ty)+arr[o+y0*c+x1]*tx*(1-ty)+arr[o+y1*c+x0]*(1-tx)*ty+arr[o+y1*c+x1]*tx*ty;
+}
+function demAt(lat,lon){ const R=REAL, fy=clamp((lat-R.lat0)/(R.lat1-R.lat0),0,1)*(R.rows-1), fx=clamp((lon-R.lon0)/(R.lon1-R.lon0),0,1)*(R.cols-1);
+  const y0=Math.floor(fy), x0=Math.floor(fx), y1=Math.min(R.rows-1,y0+1), x1=Math.min(R.cols-1,x0+1), ty=fy-y0, tx=fx-x0, c=R.cols, D=REAL.dem;
+  return D[y0*c+x0]*(1-tx)*(1-ty)+D[y0*c+x1]*tx*(1-ty)+D[y1*c+x0]*(1-tx)*ty+D[y1*c+x1]*tx*ty; }
+/* ventana del mapa: todo el ancho (lon) y una franja de latitud centrada en latC */
+const MW={latC:-9.45, span:0};
+function mapWin(){ const R=REAL, lonSpan=R.lon1-R.lon0; MW.span=lonSpan*H/W; const half=MW.span/2; MW.latC=clamp(MW.latC,R.lat0+half,R.lat1-half); MW.top=MW.latC+half; MW.bot=MW.latC-half; }
+function placePOIs(){ for(const p of POIS){ p.x=(p.lon-REAL.lon0)/(REAL.lon1-REAL.lon0); p.y=(MW.top-p.lat)/(MW.top-MW.bot); } }
+
+/* ---------- gancho para el modelo real ---------- */
+function getGrid(variable, dayIdx, hour){
+  if(!REAL) return null;
+  const R=REAL, i=rIdx(dayIdx,hour), o=i*R.N, out=new Float32Array(R.N);
+  if(variable==='W'){ for(let c=0;c<R.N;c++) out[c]=Math.hypot(R.U[o+c],R.V[o+c])*3.6; }
+  else { const a=R[variable]; for(let c=0;c<R.N;c++) out[c]=a[o+c]; }
+  return { rows:R.rows, cols:R.cols, data:out,
+    rowTop:(MW.top-R.lat0)/(R.lat1-R.lat0)*(R.rows-1), rowBot:(MW.bot-R.lat0)/(R.lat1-R.lat0)*(R.rows-1) };
+}
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const sstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const pad = n => String(n).padStart(2,'0');
+const fmtElev = m => m.toLocaleString('en-US');
+
+/* ---------- ruido y relieve sintético ---------- */
+const SEED = 7;
+function hash(i,j){ let h=(i*374761393 + j*668265263 + SEED*1442695041)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }
+function vnoise(x,y){ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi, u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);
+  const a=hash(xi,yi), b=hash(xi+1,yi), c=hash(xi,yi+1), d=hash(xi+1,yi+1); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
+function ridged(x,y,oct){ let s=0, amp=.5, f=1, n=0; for(let o=0;o<oct;o++){ let r=1-Math.abs(2*vnoise(x*f,y*f)-1); r*=r; s+=r*amp; n+=amp; amp*=.5; f*=2.05; } return s/n; }
+function fbm(x,y,oct){ let s=0, amp=.5, f=1, n=0; for(let o=0;o<oct;o++){ s+=vnoise(x*f,y*f)*amp; n+=amp; amp*=.5; f*=2; } return s/n; }
+
+const ELEV = new Float32Array(W*H), SHADE = new Float32Array(W*H), SNOW = new Float32Array(W*H), NZ = new Float32Array(W*H);
+
+function buildTerrainReal(){
+  const R=REAL; mapWin(); placePOIs();
+  KM_ANCHO=(R.lon1-R.lon0)*111.32*Math.cos(9.5*Math.PI/180);
+  for(let j=0;j<H;j++){ const lat=MW.top-(MW.top-MW.bot)*j/(H-1); for(let i=0;i<W;i++){ const k=j*W+i; ELEV[k]=demAt(lat,R.lon0+(R.lon1-R.lon0)*i/(W-1)); NZ[k]=0; } }
+  blurElev(14,3); shadeTerrain();
+}
+function blurElev(r,n){ const T=new Float32Array(W*H); for(let p=0;p<n;p++){ for(let j=0;j<H;j++){ let a=0,c=0; for(let i=-r;i<W;i++){ if(i+r<W){a+=ELEV[j*W+i+r];c++;} if(i-r-1>=0){a-=ELEV[j*W+i-r-1];c--;} if(i>=0) T[j*W+i]=a/c; } }
+  for(let i=0;i<W;i++){ let a=0,c=0; for(let j=-r;j<H;j++){ if(j+r<H){a+=T[(j+r)*W+i];c++;} if(j-r-1>=0){a-=T[(j-r-1)*W+i];c--;} if(j>=0) ELEV[j*W+i]=a/c; } } } }
+function buildTerrain(){
+  if(REAL) return buildTerrainReal();
+  const ar = W/H;
+  for(let j=0;j<H;j++){
+    const y=j/(H-1);
+    for(let i=0;i<W;i++){
+      const x=i/(W-1), k=j*W+i;
+      const xv = .13 + .27*y, d = x - xv;
+      const east = sstep(-.04,.50,d), west = sstep(0,-.16,d);
+      const rel  = .20 + .80*sstep(-.02,.30,d);
+      const r = ridged(x*ar*6.5, y*6.5, 7), r2 = fbm(x*ar*18, y*18, 4);
+      let e = 2250 + 2300*east + 500*west + (r*2300 + r2*450)*rel;
+      e += 1700*Math.exp(-(((x-.49)*ar)**2+(y-.223)**2)/(2*.07**2));
+      e += 1000*Math.exp(-(((x-.57)*ar)**2+(y-.576)**2)/(2*.055**2));
+      ELEV[k] = e;
+      NZ[k] = fbm(x*ar*3+11, y*3+5, 3) - .5;
+    }
+  }
+  // fuerza la altitud real en cada punto de interés
+  for(const p of POIS){
+    const px=Math.round(p.x*(W-1)), py=Math.round(p.y*(H-1)), diff=p.elev-ELEV[py*W+px];
+    for(let j=Math.max(0,py-45);j<Math.min(H,py+45);j++) for(let i=Math.max(0,px-45);i<Math.min(W,px+45);i++){
+      const r2=((i-px)**2+(j-py)**2), w=Math.exp(-r2/(2*16*16)); ELEV[j*W+i]+=diff*w; }
+  }
+  for(let k=0;k<W*H;k++) ELEV[k]=clamp(ELEV[k],2100,6800);
+  shadeTerrain();
+}
+function shadeTerrain(){
+  // sombreado del relieve (luz desde el noroeste)
+  const mpp = KM_ANCHO*1000/W, ex = 5.5;
+  const L = (()=>{ const v=[-.55,-.55,.65], n=Math.hypot(...v); return v.map(a=>a/n); })();
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){
+    const k=j*W+i, a=ELEV[j*W+Math.min(W-1,i+1)], b=ELEV[j*W+Math.max(0,i-1)], c=ELEV[Math.min(H-1,j+1)*W+i], dd=ELEV[Math.max(0,j-1)*W+i];
+    const gx=(a-b)/(2*mpp)*ex, gy=(c-dd)/(2*mpp)*ex, n=Math.hypot(gx,gy,1);
+    const dot=(-gx*L[0] + -gy*L[1] + L[2])/n;
+    SHADE[k]=clamp(.38+1.0*dot,.2,1.4);
+    SNOW[k]=sstep(5450,6350,ELEV[k])*.9;
+  }
+}
+
+/* ---------- modelo de demostración (se reemplaza con getGrid) ---------- */
+const DAY_OFF = [0, 0.8, 1.6, 0.2, -0.6, 0.9, 1.4];
+const phase = h => Math.sin(2*Math.PI*(h-8)/24);
+const T3000 = (h,day) => REAL ? REAL.t3[rIdx(day,h)] : 9.8 + 5*phase(h) + DAY_OFF[day];
+function valueFns(varKey, day, h){
+  if(REAL){ const i=rIdx(day,h); if(varKey==='T'){ const t0=REAL.t3[i]; return e=>t0-6.5*(e-3000)/1000; }
+    if(varKey==='W'){ const w=Math.hypot(REAL.u[i],REAL.v[i])*3.6; return ()=>w; }
+    if(varKey==='RH'){ const b=REAL.rh[i]; return e=>clamp(b+(e-3000)/1000*2.5,0,100); }
+    const x=varKey==='U'?REAL.u[i]:REAL.v[i]; return ()=>x; }
+  if(varKey==='T'){ const t0=T3000(h,day); return (e,nz)=> t0 - 6.5*(e-3000)/1000 + 1.6*nz; }
+  if(varKey==='W'){ const fu=valueFns('U',day,h), fv=valueFns('V',day,h); return (e,nz)=> Math.hypot(fu(e,nz),fv(e,nz))*3.6; }
+  if(varKey==='RH'){ const b=74 - 12*Math.sin(2*Math.PI*(h-8)/24) + DAY_OFF[day]*2; return (e,nz)=> clamp(b + (e-3000)/1000*2.5 + 18*nz, 4, 100); }
+  const spd=e=>(17+0.0045*(e-3000))*(0.8+0.4*Math.sin(2*Math.PI*(h-8)/24))/3.6;      // m/s: más calmo de noche, más fuerte en la tarde
+  const from=(225+25*Math.sin(2*Math.PI*(h-14)/24))*Math.PI/180;                      // viento del suroeste
+  return varKey==='U' ? (e,nz)=> -spd(e)*Math.sin(from)+1.2*nz : (e,nz)=> -spd(e)*Math.cos(from)+1.2*nz;
+}
+function pointValue(varKey,p,day,h){
+  if(REAL){ if(p.lat==null||p.lon==null){ const z=ZONAS.find(x=>x.id===CH.zona); if(z){ p=Object.assign({},p,{lat:z.lat,lon:z.lon}); } }
+    if(p.lat!=null){ if(varKey==='W') return windAt(p,day,h).kmh; const i=rIdx(day,h);
+      if(varKey==='T'){ const e=p.elev!=null?p.elev:demAt(p.lat,p.lon); return bil(REAL.T,i,p.lat,p.lon)-6.5*(e-demAt(p.lat,p.lon))/1000; }
+      return clamp(bil(REAL[varKey],i,p.lat,p.lon), varKey==='RH'?0:-1e9, varKey==='RH'?100:1e9); } }
+  if(varKey==='W') return windAt(p,day,h).kmh;
+  return valueFns(varKey,day,h)(p.elev, 0);
+}
+function windAt(p,day,h){
+  let U,V;
+  if(REAL && p.lat!=null){ const i=rIdx(day,h); U=bil(REAL.U,i,p.lat,p.lon); V=bil(REAL.V,i,p.lat,p.lon); }
+  else { const f=(k)=>valueFns(k,day,h)(p.elev,0); U=f('U'); V=f('V'); }
+  const ms=Math.hypot(U,V), kmh=ms*3.6, from=(Math.atan2(-U,-V)*180/Math.PI+360)%360;
+  const pts=['N','NE','E','SE','S','SO','O','NO']; return { kmh, from, dir: pts[Math.round(from/45)%8] };
+}
+
+/* ---------- colores ---------- */
+function hex(c){ return [parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]; }
+function makeLUT(v){
+  const lut=new Uint8ClampedArray(256*3);
+  for(let n=0;n<256;n++){
+    const val=v.min+(v.max-v.min)*n/255; let a=v.stops[0], b=v.stops[v.stops.length-1];
+    for(let s=0;s<v.stops.length-1;s++){ if(val>=v.stops[s][0] && val<=v.stops[s+1][0]){ a=v.stops[s]; b=v.stops[s+1]; break; } }
+    const t=b[0]===a[0]?0:clamp((val-a[0])/(b[0]-a[0]),0,1), ca=hex(a[1]), cb=hex(b[1]);
+    for(let c=0;c<3;c++) lut[n*3+c]=ca[c]+(cb[c]-ca[c])*t;
+  }
+  return lut;
+}
+const LUTS = Object.fromEntries(Object.entries(VARS).map(([k,v])=>[k,makeLUT(v)]));
+
+/* ---------- estado ---------- */
+const hoy = new Date();
+const state = { varKey:'T', day:0, hour:10, zoom:1, sel:'huaraz', playing:false, fav:{}, view:'home', base:REAL?REAL.base:new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()) };
+if(REAL&&!REAL.P.ejemplo){ state.hour=new Date(Date.now()-5*3600e3).getUTCHours(); }
+const cv=$('#cv'), ctx=cv.getContext('2d'); cv.width=W; cv.height=H;
+const img=ctx.createImageData(W,H);
+
+function renderMap(){
+  const v=VARS[state.varKey], lut=LUTS[state.varKey], g=getGrid(state.varKey,state.day,state.hour);
+  const f=valueFns(state.varKey,state.day,state.hour), span=255/(v.max-v.min), d=img.data;
+  for(let k=0;k<W*H;k++){
+    let val;
+    if(g){ let x=(k%W)/(W-1)*(g.cols-1), y=clamp(g.rowTop+(g.rowBot-g.rowTop)*(Math.floor(k/W)/(H-1)),0,g.rows-1), x0=Math.floor(x), y0=Math.floor(y), x1=Math.min(g.cols-1,x0+1), y1=Math.min(g.rows-1,y0+1), fx=x-x0, fy=y-y0, D=g.data, c=g.cols; fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy);
+      val=D[y0*c+x0]*(1-fx)*(1-fy)+D[y0*c+x1]*fx*(1-fy)+D[y1*c+x0]*(1-fx)*fy+D[y1*c+x1]*fx*fy; }
+    else val=f(ELEV[k],NZ[k]);
+    let n=((val-v.min)*span)|0; n=n<0?0:n>255?255:n; n*=3;
+    const s=SHADE[k], sn=SNOW[k]*(0.55+0.45*Math.min(1,s));
+    const r=lut[n]*s, gg=lut[n+1]*s, b=lut[n+2]*s, o=k*4;
+    d[o]  =clamp(r+(255-r)*sn,0,255); d[o+1]=clamp(gg+(255-gg)*sn,0,255); d[o+2]=clamp(b+(255-b)*sn,0,255); d[o+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+/* ---------- geometría (cover + zoom) ---------- */
+const stage=$('#stage'), marks=$('#marks');
+let geo={s:1,ox:0,oy:0};
+function layout(){
+  const sw=stage.clientWidth, sh=stage.clientHeight, z=state.zoom;
+  const s=Math.max(sw/W, sh/H)*z, ox=(sw-W*s)/2, oy=(sh-H*s)/2; geo={s,ox,oy};
+  cv.style.width=W*s+'px'; cv.style.height=H*s+'px'; cv.style.left=ox+'px'; cv.style.top=oy+'px';
+  for(const el of marks.children){ const p=POIS.find(q=>q.id===el.dataset.id); el.style.left=(ox+p.x*W*s)+'px'; el.style.top=(oy+p.y*H*s)+'px'; el.style.display=(p.y<0||p.y>1)?'none':''; }
+  const t=$('#title'); if(REAL) t.style.display='none'; t.style.left=(ox+.561*W*s-70)+'px'; t.style.top=(oy+.33*H*s)+'px'; t.style.width='140px';
+  // escala: 30 km a zoom 1 = 158 px aprox.
+  const kmPx=KM_ANCHO/(W*s), total=Math.round(158*kmPx), nice=[1,2,5,10,20,25,30,50,100].reduce((a,b)=>Math.abs(b-total)<Math.abs(a-total)?b:a);
+  $('#sbar').style.width=(nice/kmPx)+'px'; $('#s0').textContent='0'; $('#s1').textContent=Math.round(nice/3); $('#s2').textContent=Math.round(nice*2/3); $('#s3').textContent=nice+' km';
+}
+
+/* ---------- marcadores ---------- */
+const peakIco='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m2 20 7-12 4 6 3-4 6 10z"/></svg>';
+function buildMarks(){
+  marks.innerHTML='';
+  for(const p of POIS){
+    const el=document.createElement('div'); el.className='poi '+p.kind+(p.id===state.sel?' sel':''); el.dataset.id=p.id;
+    el.innerHTML='<div class="d"></div><div class="l">'+(p.kind==='peak'?peakIco:'')+'<div><b>'+p.name+'</b><span>'+fmtElev(p.elev)+' m</span></div></div>';
+    el.addEventListener('click',()=>select(p.id)); marks.appendChild(el);
+  }
+  layout();
+}
+function select(id){ state.sel=id; if(REAL){ const p=POIS.find(q=>q.id===id); if(p&&(p.y<.12||p.y>.88)){ MW.latC=p.lat; buildTerrainReal(); layout(); renderMap(); } } $('#place').value=id; for(const el of marks.children) el.classList.toggle('sel',el.dataset.id===id); renderCard(); }
+
+/* ---------- tarjeta de información ---------- */
+function iconFor(t,rh){
+  const sun='<circle cx="46" cy="16" r="8" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="3" stroke-linecap="round"><path d="M46 2v4M46 26v4M32 16h4M56 16h4M36 6l3 3M56 6l-3 3M36 26l3-3"/></g>';
+  const cloud='<path d="M16 46h28a9 9 0 0 0 1-17.9A12 12 0 0 0 22 31a8 8 0 0 0-6 15z" fill="#f2f6fa" stroke="#cfd9e3" stroke-width="1"/>';
+  const snow='<g stroke="#bfe6ff" stroke-width="3" stroke-linecap="round"><path d="M22 52v6M32 52v6M42 52v6"/></g>';
+  if(t<=0 && rh>60) return '<svg width="64" height="62" viewBox="0 0 64 62">'+cloud+snow+'</svg>';
+  if(rh>82) return '<svg width="64" height="62" viewBox="0 0 64 62">'+cloud+'</svg>';
+  return '<svg width="64" height="62" viewBox="0 0 64 62">'+sun+cloud+'</svg>';
+}
+function minNext24(elev,day,h){ let m=1e9, mh=h; for(let k=0;k<24;k++){ const hh=(h+k)%24, dd=Math.min(2,day+(h+k>=24?1:0)); const t=T3000(hh,dd)-6.5*(elev-3000)/1000; if(t<m){m=t;mh=hh;} } return {min:m,hour:mh}; }
+function renderCard(){
+  const p=POIS.find(q=>q.id===state.sel), {day,hour}=state;
+  const T=pointValue('T',p,day,hour), RH=pointValue('RH',p,day,hour), w=windAt(p,day,hour);
+  const vk = w.kmh>4.8 ? 13.12+0.6215*T-11.37*Math.pow(w.kmh,.16)+0.3965*T*Math.pow(w.kmh,.16) : T;
+  const P = 1013*Math.exp(-p.elev/7600);
+  const cur4=T3000(hour,day)-6.5, mn=minNext24(4000,day,hour), drop=Math.max(0,cur4-mn.min);
+  const titulo = drop>=2 ? 'Descenso térmico en zonas altas durante la madrugada.' : 'Condiciones térmicas estables en zonas altas.';
+  const cuerpo = 'Se prevé una disminución de hasta '+Math.round(drop)+' °C en localidades por encima de 4,000 m s. n. m., con condiciones '+(mn.min<=0?'propicias para heladas.':'sin riesgo significativo de heladas.');
+  $('#card').innerHTML=
+   '<div class="hd"><svg width="34" height="34" viewBox="0 0 24 24" fill="var(--cy)"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>'+
+   '<div><h2>'+p.name+'</h2><div class="loc">'+p.region+' · '+fmtElev(p.elev)+' m s. n. m.</div></div>'+
+   '<button class="star'+(state.fav[p.id]?' on':'')+'" id="star" aria-label="Favorito"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button></div>'+
+   '<div class="temp">'+iconFor(T,RH)+'<div class="big">'+Math.round(T)+'<small>°C</small></div><div class="feel">Sensación: <b>'+Math.round(vk)+' °C</b></div></div>'+
+   '<div class="met">'+
+     '<div class="m"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><div><div class="k">Humedad</div><div class="v">'+Math.round(RH)+' %</div></div></div>'+
+     '<div class="m"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg><div><div class="k">Viento</div><div class="v">'+Math.round(w.kmh)+' km/h<i><svg width="14" height="14" viewBox="0 0 24 24" fill="var(--cy)" style="transform:rotate('+(w.from+180)+'deg)"><path d="M12 2 20 21l-8-4-8 4z"/></svg>'+w.dir+'</i></div></div></div>'+
+     '<div class="m"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M12 5v2M5 13h2M17 13h2"/></svg><div><div class="k">Presión</div><div class="v">'+Math.round(P)+' hPa</div></div></div>'+
+   '</div>'+
+   '<div id="ai"><div class="h"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cy)" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Análisis de Qhapaq AI</div>'+
+   '<div class="a">'+titulo+'</div><div class="b">'+cuerpo+'</div>'+
+   '<svg class="bgw" width="150" height="56" viewBox="0 0 150 56" fill="none"><path d="M0 56 50 18l22 18 28-26 50 46z" fill="rgba(25,211,230,.20)"/></svg></div>';
+  $('#star').addEventListener('click',()=>{ state.fav[p.id]=!state.fav[p.id]; $('#star').classList.toggle('on',!!state.fav[p.id]); });
+}
+
+/* ---------- riesgo de helada ---------- */
+function renderFrost(){
+  const fr=frostNight(state.day), lv=[['Bajo','var(--green)','rgba(8,50,30,.62)'],['Moderado','var(--amber)','rgba(60,38,6,.62)'],['Alto','var(--red)','rgba(70,14,10,.62)']][fr.lvl];
+  const b=$('#frost'); b.style.borderColor=lv[1]; b.style.background=lv[2];
+  b.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="'+lv[1]+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4.5M12 17.5h.01"/></svg><span>Riesgo de helada · <b style="color:'+lv[1]+'">'+lv[0]+'</b></span><svg class="ch" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="'+lv[1]+'" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>';
+  b.onclick=()=>go('chacra');
+}
+
+/* ---------- leyenda ---------- */
+function renderLegend(){
+  const v=VARS[state.varKey]; $('#lname').textContent=v.label.replace(/ \(.*\)/,'')+' ('+v.unit+')';
+  const grad='linear-gradient(90deg,'+v.stops.map(s=>s[1]+' '+((s[0]-v.min)/(v.max-v.min)*100).toFixed(1)+'%').join(',')+')';
+  $('#lbar').innerHTML='<div class="bar" style="background:'+grad+'"></div>'+v.ticks.map(t=>'<span class="t" style="left:'+((t-v.min)/(v.max-v.min)*100)+'%">'+(t<0?'−'+Math.abs(t):t)+'</span>').join('');
+}
+
+/* ---------- línea de tiempo ---------- */
+function buildTicks(){
+  let h=''; for(let k=0;k<24;k+=3) h+='<span class="tk" style="left:'+(k/23*100)+'%"></span><span class="tkl" style="left:'+(k/23*100)+'%">'+pad(k)+':00</span>'; $('#ticks').innerHTML=h;
+}
+function buildDays(){
+  $('#days').innerHTML=''; for(let d=0;d<3;d++){ const dt=new Date(state.base); dt.setDate(dt.getDate()+d);
+    const b=document.createElement('button'); b.textContent=DIAS[dt.getDay()]+' '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; b.className=d===state.day?'on':''; b.onclick=()=>{ state.day=d; update(); }; $('#days').appendChild(b); }
+}
+function syncTime(){
+  const dt=new Date(state.base); dt.setDate(dt.getDate()+state.day);
+  $('#dateTxt').textContent=DIAS[dt.getDay()]+', '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; $('#hourTxt').textContent=pad(state.hour)+':00';
+  const pc=state.hour/23*100; $('#thumb').style.left=pc+'%'; $('#fill').style.width=pc+'%'; const tip=$('#tip'); tip.style.left=pc+'%'; tip.textContent=pad(state.hour)+':00';
+  $('#slider').value=state.hour; [...$('#days').children].forEach((b,i)=>b.classList.toggle('on',i===state.day));
+  [...$('#hourGrid').children].forEach((b,i)=>b.classList.toggle('on',i===state.hour));
+}
+const playSvg='<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', pauseSvg='<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1"/></svg>';
+
+let timer=null;
+function step(){ state.hour++; if(state.hour>23){ state.hour=0; state.day=(state.day+1)%3; } update(); }
+function update(){ syncTime(); renderMap(); renderCard(); renderFrost(); }
+
+/* ---------- eventos ---------- */
+$('#slider').addEventListener('input',e=>{ state.hour=+e.target.value; update(); });
+$('#play').addEventListener('click',()=>{ state.playing=!state.playing; $('#play').innerHTML=state.playing?pauseSvg:playSvg; clearInterval(timer); if(state.playing) timer=setInterval(step,650); });
+$('#next').addEventListener('click',step);
+$('#varSel').addEventListener('change',e=>{ state.varKey=e.target.value; renderLegend(); renderMap(); });
+$('#place').addEventListener('change',e=>select(e.target.value));
+$('#zin').onclick=()=>{ state.zoom=Math.min(3,state.zoom*1.25); layout(); };
+$('#zout').onclick=()=>{ state.zoom=Math.max(1,state.zoom/1.25); layout(); };
+$('#loc').onclick=()=>{ state.zoom=1; layout(); select('huaraz'); };
+$('#infoBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#infoPop').classList.toggle('open'); });
+$('#dateChip').addEventListener('click',e=>{ if(e.target.closest('#hourPop')) return; $('#hourPop').classList.toggle('open'); });
+document.addEventListener('click',e=>{ if(!e.target.closest('#infoBtn')&&!e.target.closest('#infoPop')) $('#infoPop').classList.remove('open'); if(!e.target.closest('#dateChip')) $('#hourPop').classList.remove('open'); });
+/* Ajusta toda la interfaz al tamaño de la ventana (diseño base 1536×864) */
+function fit(){
+  const vw=window.innerWidth, vh=window.innerHeight, ph=vw<820, k=ph?1:Math.min(2,Math.max(.4,Math.min(vw/1536,vh/864))), app=$('#app');
+  document.body.classList.toggle('phone',ph);
+  app.style.width=(vw/k)+'px'; app.style.height=(vh/k)+'px'; app.style.transform='scale('+k+')';
+  layout();
+}
+window.addEventListener('resize',fit);
+
+/* =====================================================================
+   NAVEGACIÓN Y PANTALLAS 2–9
+   ===================================================================== */
+const EVIDENCIA = null;   // ← {gfs:.., alt:.., q:..} con el RMSE nocturno de comparar_error_nocturno.py
+const DATOS_REALES = false;   // ← poner true cuando getGrid() devuelva datos reales del modelo
+const FUENTE = '';        // ← cambiar a 'Modelo Qhapaq AI' cuando getGrid() devuelva datos reales
+const ICO = {
+  therm:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>',
+  drop:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>',
+  wind:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>',
+  rain:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8a3.5 3.5 0 0 1 0 7"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/></svg>',
+  sun:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>',
+  snow:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>',
+  warn:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>',
+  dl:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+  chev:'<svg class="ch" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
+  check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+};
+const NUMF = (v,d=0)=>(v<0?'−':'')+Math.abs(v).toFixed(d);
+function dayDate(d){ const x=new Date(state.base); x.setDate(x.getDate()+d); return x; }
+function dayShort(d){ const x=dayDate(d); return DIAS[x.getDay()]+' '+pad(x.getDate()); }
+function dayLong(d){ const x=dayDate(d); return DIAS[x.getDay()]+', '+pad(x.getDate())+' '+MESES[x.getMonth()]; }
+function ymd(d){ const x=dayDate(d); return x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate()); }
+const tAt=(elev,day,h)=>T3000(h,Math.min(6,day))-6.5*(elev-3000)/1000;
+function seriesOf(p,varKey,day0,h0,n,step=1){ const o=[]; for(let k=0;k<n;k++){ const tot=day0*24+h0+k*step, d=Math.min(6,Math.floor(tot/24)), h=tot%24; o.push({d,h,v:pointValue(varKey,p,d,h)}); } return o; }
+const poiById=id=>POIS.find(p=>p.id===id);
+const localOpts=sel=>POIS.map(p=>'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+p.name+'</option>').join('');
+const selBox=(id,opts)=>'<label class="sel2"><select id="'+id+'">'+opts+'</select>'+ICO.chev+'</label>';
+const VARNAME={T:'Temperatura',RH:'Humedad',W:'Viento'};
+
+/* ---------- alertas (calculadas con el modelo) ---------- */
+const LVL={Bajo:'#35d07f',Moderado:'#f5a623',Alto:'#ff5a4f'};
+function computeAlerts(day){
+  const hs=[...Array(24).keys()], fr=frostNight(day), lf=FN[fr.lvl], c0=fr.below.length?fr.below[0].h:fr.hm, c1=fr.below.length?fr.below[fr.below.length-1].h:fr.hm;
+  const d1=Math.min(6,day+1), m5=Math.min(...hs.map(h=>tAt(5000,d1,h))), ld=m5<=-10?'Alto':m5<=-6?'Moderado':'Bajo';
+  const wm=Math.max(...hs.map(h=>windAt({elev:4500},day,h).kmh)), lw=wm>=60?'Alto':wm>=40?'Moderado':'Bajo';
+  return [
+    {key:'helada',title:'Riesgo de helada',level:lf,icon:ICO.warn,when:'Noche del '+dayLong(day)+' · '+pad(c0)+':00 – '+pad(c1)+':00',detail:'En tu chacra a '+fmtElev(CH.alt)+' m (mínima '+NUMF(fr.mn,1)+' °C; umbral '+fr.u+' °C)'},
+    {key:'viento',title:'Viento fuerte',level:lw,icon:ICO.wind.replace(/40/g,'30'),when:dayLong(day)+' · 24 horas',detail:'Racha media máxima de '+Math.round(wm)+' km/h a 4,500 m s. n. m.'},
+    {key:'descenso',title:'Descenso térmico',level:ld,icon:ICO.therm.replace(/40/g,'30'),when:dayLong(d1)+' · Hasta '+NUMF(m5,0)+' °C en zonas altas',detail:'Mínima esperada a 5,000 m s. n. m.'},
+  ];
+}
+let ALERT_ON={helada:true,viento:false,descenso:true};
+try{ const s=JSON.parse(localStorage.getItem('qhapaq_alertas')||'null'); if(s) ALERT_ON=Object.assign(ALERT_ON,s); }catch(e){}
+function updateBell(){ const a=computeAlerts(0); $('#bellDot').classList.toggle('show',a.some(x=>ALERT_ON[x.key]&&x.level!=='Bajo')); }
+
+/* ---------- 2 · Capas ---------- */
+const CAPAS=[
+  {k:'T',n:'Temperatura',u:'(°C)',i:'therm'},{k:'RH',n:'Humedad',u:'(%)',i:'drop'},{k:'W',n:'Viento',u:'(km/h)',i:'wind'},
+  {k:null,n:'Precipitación',u:'(mm)',i:'rain'},{k:null,n:'Radiación solar',u:'(W/m²)',i:'sun'},{k:null,n:'Nieve',u:'(cm)',i:'snow'}];
+function renderCapas(){
+  const v=VARS[state.varKey];
+  $('#v-capas').innerHTML='<div class="ph"><div><h1>Capas de información</h1><div class="sub">Elige la variable que se muestra en el mapa</div></div></div>'+
+   '<div class="pn"><div class="lgrid">'+CAPAS.map(c=>'<button class="lc'+(c.k===state.varKey?' on':'')+(c.k?'':' off')+'" data-k="'+(c.k||'')+'"><span class="ck">'+ICO.check+'</span>'+(c.k?'':'<span class="soon">Próximamente</span>')+ICO[c.i]+'<div>'+c.n+'</div><small>'+c.u+'</small></button>').join('')+'</div>'+
+   '<div class="lbarbox"><div style="font-size:16px;min-width:170px">Escala de colores<br><span class="note">'+v.label+' ('+v.unit+')</span></div><div id="lbar2" style="flex:1;position:relative;height:46px"></div><button class="btn" id="goMap">Ver en el mapa</button></div>'+
+   '<p class="note" style="margin-top:14px">Al activar una capa, el mapa y su escala de colores se actualizan. Precipitación, radiación solar y nieve no son salidas del modelo actual (predice temperatura, humedad y viento).</p></div>';
+  const grad='linear-gradient(90deg,'+v.stops.map(s=>s[1]+' '+((s[0]-v.min)/(v.max-v.min)*100).toFixed(1)+'%').join(',')+')';
+  $('#lbar2').innerHTML='<div style="position:absolute;left:0;right:0;top:2px;height:16px;border-radius:9px;background:'+grad+'"></div>'+v.ticks.map(t=>'<span style="position:absolute;top:26px;transform:translateX(-50%);font-size:13px;color:#d6e4ef;left:'+((t-v.min)/(v.max-v.min)*100)+'%">'+NUMF(t)+'</span>').join('');
+  document.querySelectorAll('#v-capas .lc').forEach(b=>b.onclick=()=>{ if(!b.dataset.k) return; state.varKey=b.dataset.k; $('#varSel').value=state.varKey; renderLegend(); renderMap(); renderCapas(); });
+  $('#goMap').onclick=()=>go('home');
+}
+
+/* ---------- 3 · Pronósticos ---------- */
+const PRON={mode:'24h',varKey:'T',poi:'huaraz'};
+function niceStep(r){ for(const s of [1,2,5,10,20,50]) if(r/s<=6) return s; return 100; }
+function renderPron(){
+  const p=poiById(PRON.poi), V=VARS[PRON.varKey], day0=state.day, h0=state.hour;
+  let cells=[], ser=[], xl=[];
+  if(PRON.mode==='24h'){
+    cells=[...Array(6).keys()].map(k=>{ const tot=day0*24+h0+k*3, d=Math.min(6,Math.floor(tot/24)), h=tot%24; return {t:pad(h)+':00',T:pointValue('T',p,d,h),RH:pointValue('RH',p,d,h)}; });
+    ser=seriesOf(p,PRON.varKey,day0,h0,25,1); xl=ser.map((s,i)=>i%3===0?pad(s.h)+':00':'');
+  } else {
+    const nd=PRON.mode==='3d'?3:7;
+    cells=[...Array(nd).keys()].map(d=>{ const T=[...Array(24).keys()].map(h=>pointValue('T',p,d,h)); return {t:dayShort(d),max:Math.max(...T),min:Math.min(...T),T:pointValue('T',p,d,14),RH:pointValue('RH',p,d,14)}; });
+    ser=seriesOf(p,PRON.varKey,0,0,nd*24,1); xl=ser.map((s,i)=>s.h===12?dayShort(s.d):'');
+  }
+  const vals=ser.map(s=>s.v); let lo=Math.min(...vals), hi=Math.max(...vals); const st=niceStep(hi-lo||1); lo=Math.floor(lo/st)*st; hi=Math.ceil(hi/st)*st; if(hi===lo) hi=lo+st;
+  const Wd=1000,Ht=190,mL=56,mR=18,mT=12,mB=30, X=i=>mL+(Wd-mL-mR)*i/(ser.length-1), Y=v=>mT+(Ht-mT-mB)*(1-(v-lo)/(hi-lo));
+  let grid='',yt=''; for(let v=lo;v<=hi+1e-9;v+=st){ grid+='<line x1="'+mL+'" x2="'+(Wd-mR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(150,190,220,.18)"/>'; yt+='<text x="'+(mL-10)+'" y="'+(Y(v)+4)+'" text-anchor="end" fill="#b9cddd" font-size="13">'+NUMF(v)+'</text>'; }
+  const path=ser.map((s,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(s.v).toFixed(1)).join(''), area=path+'L'+X(ser.length-1)+' '+Y(lo)+'L'+X(0)+' '+Y(lo)+'Z';
+  const xt=xl.map((t,i)=>t?'<text x="'+X(i)+'" y="'+(Ht-10)+'" text-anchor="middle" fill="#b9cddd" font-size="13">'+t+'</text>':'').join('');
+  const cols=PRON.mode==='24h'?6:cells.length;
+  $('#v-pronosticos').innerHTML='<div class="ph"><div><h1>Pronósticos</h1><div class="sub">Evolución del clima en la localidad elegida</div></div>'+
+    '<div class="rt">'+selBox('pLoc',localOpts(PRON.poi))+'<div class="pill" id="pMode"><button data-m="24h" class="'+(PRON.mode==='24h'?'on':'')+'">24 horas</button><button data-m="3d" class="'+(PRON.mode==='3d'?'on':'')+'">3 días</button><button data-m="7d" class="'+(PRON.mode==='7d'?'on':'')+'">7 días</button></div></div></div>'+
+    '<div class="pn"><div class="hcells" style="grid-template-columns:repeat('+cols+',1fr)">'+cells.map((c,i)=>'<div class="hc'+(i===0?' first':'')+'"><div class="t">'+c.t+'</div><div class="ic">'+iconFor(c.T,c.RH).replace('width="64" height="62"','width="44" height="42"')+'</div><div class="v">'+(c.max!==undefined?Math.round(c.max)+'° <i>/ '+Math.round(c.min)+'°</i>':Math.round(c.T)+' °C')+'</div></div>').join('')+'</div></div>'+
+    '<div class="pn chartbox"><div style="display:flex;align-items:center;gap:14px;margin-bottom:6px"><h3 style="margin:0">'+V.label.replace(/ \(.*\)/,'')+' ('+V.unit+')</h3><div class="vpills" id="pVar" style="margin:0 0 0 auto">'+['T','RH','W'].map(k=>'<button data-k="'+k+'" class="'+(PRON.varKey===k?'on':'')+'">'+VARNAME[k]+'</button>').join('')+'</div></div>'+
+    '<svg viewBox="0 0 '+Wd+' '+Ht+'" id="pChart"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#19d3e6" stop-opacity=".35"/><stop offset="1" stop-color="#19d3e6" stop-opacity="0"/></linearGradient></defs>'+grid+yt+xt+'<path d="'+area+'" fill="url(#ga)"/><path d="'+path+'" fill="none" stroke="#19d3e6" stroke-width="3" stroke-linejoin="round"/><g id="hv" style="display:none"><line id="hvl" y1="'+mT+'" y2="'+(Ht-mB)+'" stroke="rgba(255,255,255,.4)"/><circle id="hvc" r="6" fill="#19d3e6" stroke="#fff" stroke-width="2"/><g id="hvt"><rect id="hvr" rx="7" height="26" fill="#0a2036" stroke="rgba(130,185,225,.4)"/><text id="hvx" fill="#fff" font-size="14" y="18"></text></g></g><rect id="hov" x="'+mL+'" y="'+mT+'" width="'+(Wd-mL-mR)+'" height="'+(Ht-mT-mB)+'" fill="transparent"/></svg>'+
+    '<p class="note">'+p.name+' ('+fmtElev(p.elev)+' m s. n. m.)</p></div>';
+  $('#pLoc').onchange=e=>{ PRON.poi=e.target.value; renderPron(); };
+  $('#pMode').onclick=e=>{ const b=e.target.closest('button'); if(b){ PRON.mode=b.dataset.m; renderPron(); } };
+  $('#pVar').onclick=e=>{ const b=e.target.closest('button'); if(b){ PRON.varKey=b.dataset.k; renderPron(); } };
+  const hov=$('#hov'), svg=$('#pChart');
+  hov.addEventListener('mousemove',e=>{ const r=svg.getBoundingClientRect(), k=Wd/r.width, x=(e.clientX-r.left)*k, i=Math.max(0,Math.min(ser.length-1,Math.round((x-mL)/(Wd-mL-mR)*(ser.length-1)))), s=ser[i], cx=X(i), cy=Y(s.v);
+    $('#hv').style.display='block'; $('#hvl').setAttribute('x1',cx); $('#hvl').setAttribute('x2',cx); $('#hvc').setAttribute('cx',cx); $('#hvc').setAttribute('cy',cy);
+    const txt=dayShort(s.d)+' '+pad(s.h)+':00 · '+NUMF(s.v,1)+' '+V.unit, w=txt.length*7.6+16, tx=Math.min(Wd-mR-w,Math.max(mL,cx-w/2));
+    $('#hvr').setAttribute('x',tx); $('#hvr').setAttribute('y',Math.max(2,cy-42)); $('#hvr').setAttribute('width',w); $('#hvx').setAttribute('x',tx+8); $('#hvx').setAttribute('y',Math.max(2,cy-42)+18); $('#hvx').textContent=txt; });
+  hov.addEventListener('mouseleave',()=>{ $('#hv').style.display='none'; });
+}
+
+/* ---------- 4 · Análisis con IA ---------- */
+const IA={poi:'huaraz',focus:'T',stamp:null,gen:false};
+function compassOf(deg){ return ['N','NE','E','SE','S','SO','O','NO'][Math.round(deg/45)%8]; }
+function genFindings(p,focus,day,h){
+  const nx=[...Array(24).keys()].map(k=>({d:Math.min(6,day+Math.floor((h+k)/24)),h:(h+k)%24}));
+  const cur4=tAt(4000,day,h), t4=nx.map(x=>tAt(4000,x.d,x.h)), mn=Math.min(...t4), drop=Math.max(0,cur4-mn);
+  const rh=nx.map(x=>pointValue('RH',p,x.d,x.h)), rhM=Math.max(...rh), rhH=nx[rh.indexOf(rhM)].h;
+  const w=nx.map(x=>windAt(p,x.d,x.h)), wM=Math.max(...w.map(a=>a.kmh)), wi=w.findIndex(a=>a.kmh===wM);
+  const mf=Math.min(...[...Array(24).keys()].map(k=>tAt(4000,day,k))), lf=mf<=-4?'Alto':mf<=-1?'Moderado':'Bajo';
+  const F={
+   T:[{ic:ICO.snow.replace(/40/g,'26'),tone:'',t:'Descenso térmico',x:drop>=2?'Se prevé una disminución de hasta '+Math.round(drop)+' °C en zonas > 4,000 m en las próximas 24 horas.':'Sin descensos térmicos marcados en zonas > 4,000 m en las próximas 24 horas.'},
+      {ic:ICO.warn.replace(/30/g,'26'),tone:lf==='Alto'?'bad':lf==='Moderado'?'warn':'',t:'Riesgo de helada',x:lf+' en zonas altoandinas (mínima '+NUMF(mf,1)+' °C a 4,000 m).'}],
+   RH:[{ic:ICO.drop.replace(/40/g,'26'),tone:'',t:'Humedad relativa',x:'Máxima de '+Math.round(rhM)+' % hacia las '+pad(rhH)+':00 en '+p.name+'.'}],
+   W:[{ic:ICO.wind.replace(/40/g,'26'),tone:wM>=25?'warn':'',t:'Viento',x:'Máximo de '+Math.round(wM)+' km/h (del '+w[wi].dir+') hacia las '+pad(nx[wi].h)+':00 en '+p.name+'.'}]};
+  const order=[focus,...['T','RH','W'].filter(k=>k!==focus)];
+  return order.flatMap(k=>F[k]);
+}
+function renderIA(){
+  const p=poiById(IA.poi), fs=genFindings(p,IA.focus,state.day,state.hour), when=IA.stamp||(dayLong(state.day)+' · '+pad(state.hour)+':00');
+  $('#v-ia').innerHTML='<div class="ph"><div><h1>Análisis con Qhapaq AI</h1><div class="sub">Interpretación automática de las condiciones climáticas</div></div></div>'+
+   '<div class="iagrid"><div class="pn brainbox"><svg width="86" height="86" viewBox="0 0 24 24" fill="none" stroke="#19d3e6" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V4a3 3 0 0 0-3 0z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/><path d="M9 9h1.5M13.5 15H15M12 8v8"/></svg>'+
+   '<p>Interpretación automática de las condiciones climáticas en la Cordillera Blanca.</p>'+
+   '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">'+selBox('iLoc',localOpts(IA.poi))+selBox('iVar',['T','RH','W'].map(k=>'<option value="'+k+'"'+(IA.focus===k?' selected':'')+'>'+VARNAME[k]+'</option>').join(''))+'</div>'+
+   '<button class="btn" id="iGen"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Generar análisis</button></div>'+
+   '<div class="pn"><div style="display:flex;align-items:baseline;margin-bottom:6px"><h3 style="margin:0">Último análisis</h3><span class="note" style="margin-left:auto">'+when+'</span></div>'+
+   fs.map(f=>'<div class="frow '+f.tone+'"><div class="fi">'+f.ic+'</div><div><div class="ft">'+f.t+'</div><div class="fx">'+f.x+'</div></div></div>').join('')+
+   '<div class="frow"><div class="fi">🌙</div><div><div class="ft">Error de temperatura de noche</div><div class="fx">'+(EVIDENCIA?('GFS directo '+EVIDENCIA.gfs+' °C · GFS con altitud '+EVIDENCIA.alt+' °C · Qhapaq AI '+EVIDENCIA.q+' °C (error medio contra el modelo físico)'):'Por medir con los datos de validación.')+'</div></div></div>'+
+   '<p class="note" style="margin-top:10px">El texto se genera con reglas sobre los campos pronosticados (temperatura, humedad y viento).</p></div></div>';
+  $('#iLoc').onchange=e=>{ IA.poi=e.target.value; };
+  $('#iVar').onchange=e=>{ IA.focus=e.target.value; };
+  $('#iGen').onclick=()=>{ const b=$('#iGen'); b.disabled=true; b.innerHTML='<span class="spin"></span>Analizando…'; setTimeout(()=>{ IA.stamp=dayLong(state.day)+' · '+pad(state.hour)+':00'; renderIA(); },900); };
+}
+
+/* ---------- 5 · Comparativa de modelos ---------- */
+/* Public score real del leaderboard de Kaggle. Edita esta lista al subir nuevas versiones. */
+const MODELOS=[
+  {n:'Qhapaq AI V8',d:'U-Net + regresión ridge',s:0.48823},
+  {n:'Qhapaq AI V6',d:'U-Net + ridge (primera mezcla)',s:0.48598},
+  {n:'Qhapaq AI V3',d:'U-Net entrenada con todo el train',s:0.46901},
+  {n:'Qhapaq AI V4',d:'U-Net que predice el error del GFS',s:0.46187},
+  {n:'Qhapaq AI V1',d:'CNN base con relieve',s:0.42782},
+  {n:'Climatología',d:'Referencia (promedio por hora)',s:0,base:true},
+];
+function renderComp(){
+  const ms=[...MODELOS].sort((a,b)=>b.s-a.s), best=Math.max(...ms.map(m=>m.s)), top=Math.max(0.55,Math.ceil(best*20)/20);
+  $('#v-comparativa').innerHTML='<div class="ph"><div><h1>Comparativa de modelos</h1><div class="sub">Evaluación de Qhapaq AI frente a sus versiones y a una referencia</div></div></div>'+
+   '<div class="cmpgrid"><div class="pn"><table class="tb"><thead><tr><th>Modelo</th><th>Qué cambia</th><th>Public score ↑</th></tr></thead><tbody>'+
+   ms.map(m=>'<tr class="'+(m.s===best?'best':'')+'"><td>'+(m.s===best?'<svg width="18" height="18" viewBox="0 0 24 24" fill="#ffd24a" style="display:inline-block;vertical-align:-3px;margin-right:6px"><path d="M3 18 2 7l5 4 5-7 5 7 5-4-1 11z"/></svg>':'')+m.n+'</td><td class="d">'+m.d+'</td><td class="n">'+m.s.toFixed(5)+'</td></tr>').join('')+'</tbody></table>'+
+   '<p class="note" style="margin-top:14px">Public score = 1 − promedio de (RMSE del modelo / RMSE de la climatología) en T, HR, U y V, medido por Kaggle sobre ~30 % del test. 0 equivale a la climatología; 1 sería perfecto.</p></div>'+
+   '<div class="pn"><h3>Public score <span class="note">(↑ mejor)</span></h3><div class="bars">'+ms.map(m=>'<div class="bar'+(m.s===best?' best':'')+(m.base?' base':'')+'"><div class="bv">'+m.s.toFixed(4)+'</div><div class="bb" style="height:'+(m.s/top*100)+'%"></div></div>').join('')+'</div><div class="barl">'+ms.map(m=>'<span>'+m.n.replace('Qhapaq AI ','')+'</span>').join('')+'</div></div></div>';
+}
+
+/* ---------- 6 · Zona de estudio ---------- */
+function renderZona(){
+  $('#v-zona').innerHTML='<div class="ph"><div><h1>Zona de estudio</h1><div class="sub">Cordillera Blanca, Áncash, Perú</div></div></div>'+
+   '<div class="hero"><svg class="bg" viewBox="0 0 1000 238" preserveAspectRatio="xMidYMid slice"><g transform="scale(1,.72)"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14456e"/><stop offset=".6" stop-color="#4f8fc0"/><stop offset="1" stop-color="#bcd9ee"/></linearGradient><linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f3fb"/><stop offset="1" stop-color="#7d9db8"/></linearGradient></defs>'+
+   '<rect width="1000" height="330" fill="url(#sk)"/><path d="M0 250 120 170 210 215 330 120 440 205 520 160 640 230 760 140 880 210 1000 170V330H0z" fill="#6f93b0" opacity=".8"/>'+
+   '<path d="M280 330 470 70 540 140 600 30 700 150 760 100 940 330z" fill="url(#m1)"/><path d="M600 30 560 150 640 330 700 150z" fill="#8fb0c9" opacity=".75"/><path d="M470 70 430 200 470 330 540 140z" fill="#a9c4d8" opacity=".7"/><path d="M600 30 625 70 598 62 580 88 570 70z" fill="#fff"/>'+
+   '<path d="M0 290 150 250 300 285 450 240 600 290 780 245 1000 285V330H0z" fill="#0b2a40" opacity=".9"/></g></svg>'+
+   '<div class="tx"><svg width="22" height="22" viewBox="0 0 24 24" fill="var(--cy)"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><h2>Cordillera Blanca</h2><p>Ubicada en la región Áncash, es la cordillera tropical más extensa del mundo, con más de 50 nevados, incluido el Huascarán (6,768 m).</p></div></div>'+
+   '<div class="kgrid">'+
+   [['<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--cy)" stroke-width="1.5" stroke-linejoin="round"><path d="m2 20 7-12 4 6 3-4 6 10z"/></svg>','> 4,000 m','Zonas de alto interés'],
+    ['<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--cy)" stroke-width="1.5" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>','> 50','Nevados'],
+    ['<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--cy)" stroke-width="1.5" stroke-linejoin="round"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>','~ 22,000 km²','Dominio del modelo (70 × 35 celdas de 3 km)']]
+   .map(k=>'<div class="kc">'+k[0]+'<div><div class="big">'+k[1]+'</div><div class="sm">'+k[2]+'</div></div></div>').join('')+'</div>';
+}
+
+/* ---------- 7 · Alertas ---------- */
+function renderAlertas(){
+  const al=computeAlerts(0);
+  $('#v-alertas').innerHTML='<div class="ph"><div><h1>Alertas y notificaciones</h1><div class="sub">Eventos de riesgo climático en la Cordillera Blanca</div></div></div>'+
+   al.map(a=>'<div class="al '+(a.level==='Bajo'?'':a.level.toLowerCase())+'"><div class="ai" style="background:'+LVL[a.level]+'22;color:'+LVL[a.level]+'">'+a.icon+'</div><div><div class="tt">'+a.title+' – <span style="color:'+LVL[a.level]+'">'+a.level+'</span></div><div class="ww">'+a.when+'</div><div class="ww" style="color:var(--mut)">'+a.detail+'</div></div><button class="tg'+(ALERT_ON[a.key]?' on':'')+'" data-k="'+a.key+'" aria-label="Notificaciones de '+a.title+'"></button></div>').join('')+
+   '<p class="note">Niveles: Bajo, Moderado y Alto, calculados con la temperatura y el viento pronosticados. El interruptor activa o desactiva el aviso de cada alerta.</p>';
+  document.querySelectorAll('#v-alertas .tg').forEach(b=>b.onclick=()=>{ ALERT_ON[b.dataset.k]=!ALERT_ON[b.dataset.k]; b.classList.toggle('on',ALERT_ON[b.dataset.k]); try{ localStorage.setItem('qhapaq_alertas',JSON.stringify(ALERT_ON)); }catch(e){} updateBell(); });
+}
+
+/* ---------- 8 · Reportes (descargas reales) ---------- */
+const HIST=[];
+function saveBlob(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
+function addHist(name,type,blob){ const n=new Date(); HIST.unshift({name,type,blob,fecha:dayLong(0)+' · '+pad(n.getHours())+':'+pad(n.getMinutes())}); }
+function makePNG(cb){
+  const v=VARS[state.varKey], c=document.createElement('canvas'); c.width=1680; c.height=1080; const x=c.getContext('2d');
+  x.fillStyle='#06121f'; x.fillRect(0,0,1680,1080); x.fillStyle='#eaf4fb'; x.font='600 34px sans-serif'; x.fillText('QHAPAQ AI · '+v.label+' ('+v.unit+')',32,56);
+  x.font='22px sans-serif'; x.fillStyle='#9db3c6'; x.fillText('Cordillera Blanca · '+dayLong(state.day)+' · '+pad(state.hour)+':00 ',32,88);
+  x.drawImage(cv,0,108,1680,Math.round(1680*H/W));
+  const g=x.createLinearGradient(160,0,1620,0); v.stops.forEach(s=>g.addColorStop((s[0]-v.min)/(v.max-v.min),s[1]));
+  x.fillStyle=g; x.fillRect(160,1022,1460,16); x.fillStyle='#d6e4ef'; x.font='16px sans-serif'; x.textAlign='center'; v.ticks.forEach(t=>x.fillText(NUMF(t),160+1460*(t-v.min)/(v.max-v.min),1062));
+  c.toBlob(cb,'image/png');
+}
+function makeCSV(p){
+  const rows=['fecha_hora_local,localidad,elevacion_m,temperatura_C,humedad_pct,viento_kmh,viento_u_ms,viento_v_ms,fuente'];
+  for(let d=0;d<3;d++) for(let h=0;h<24;h++){ const dt=dayDate(d), w=windAt(p,d,h);
+    rows.push([dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())+' '+pad(h)+':00',p.name,p.elev,pointValue('T',p,d,h).toFixed(2),pointValue('RH',p,d,h).toFixed(1),w.kmh.toFixed(1),pointValue('U',p,d,h).toFixed(2),pointValue('V',p,d,h).toFixed(2),FUENTE].join(',')); }
+  return new Blob(['﻿'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
+}
+function makePDF(lines){            /* PDF mínimo (Helvetica) generado en el navegador */
+  const clean=s=>String(s).replace(/[−–]/g,'-').replace(/[^\x20-\xff]/g,'?'), esc=s=>clean(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  let y=800, ops='BT\n';
+  for(const l of lines){ const sz=l.s||11, max=Math.floor(495/(sz*0.5)); if(l.gap) y-=l.gap;
+    const words=clean(l.t).split(' '); let cur=''; const parts=[]; for(const w of words){ if((cur+' '+w).trim().length>max){ parts.push(cur); cur=w; } else cur=(cur+' '+w).trim(); } parts.push(cur);
+    parts.forEach((t,i)=>{ ops+='/'+(l.b?'F2':'F1')+' '+sz+' Tf 1 0 0 1 '+(50+(i?10:0))+' '+y+' Tm ('+esc(t)+') Tj\n'; y-=sz+5; }); y-=1; }
+  ops+='ET';
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> >>',
+   '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Length '+ops.length+' >>\nstream\n'+ops+'\nendstream'];
+  let out='%PDF-1.4\n', off=[]; objs.forEach((o,i)=>{ off.push(out.length); out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'; });
+  const xr=out.length; out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  const u=new Uint8Array(out.length); for(let i=0;i<out.length;i++) u[i]=out.charCodeAt(i)&255; return new Blob([u],{type:'application/pdf'});
+}
+function makeReportPDF(p){
+  const al=computeAlerts(0), fs=genFindings(p,'T',state.day,state.hour), T=pointValue('T',p,state.day,state.hour), RH=pointValue('RH',p,state.day,state.hour), w=windAt(p,state.day,state.hour);
+  const L=[{t:'QHAPAQ AI - Reporte de análisis',s:20,b:1},{t:'Pronóstico para la Cordillera Blanca',s:11},{t:'Generado: '+dayLong(0)+' ',s:10,gap:2},
+   {t:'Localidad: '+p.name+' ('+fmtElev(p.elev)+' m s. n. m.)',s:13,b:1,gap:18},{t:'Condiciones para '+dayLong(state.day)+' a las '+pad(state.hour)+':00',s:11,gap:4},
+   {t:'Temperatura: '+NUMF(T,1)+' °C    Humedad relativa: '+Math.round(RH)+' %    Viento: '+Math.round(w.kmh)+' km/h ('+w.dir+')',s:11},
+   {t:'Hallazgos del análisis',s:13,b:1,gap:16}, ...fs.map(f=>({t:'- '+f.t+': '+f.x,s:10.5})),
+   {t:'Alertas vigentes',s:13,b:1,gap:16}, ...al.map(a=>({t:'- '+a.title+' ('+a.level+'): '+a.when+' | '+a.detail,s:10.5})),
+   {t:'Qhapaq AI - Hackathon IA PUCP 2026',s:9,gap:30}];
+  return makePDF(L);
+}
+function renderReportes(){
+  $('#v-reportes').innerHTML='<div class="ph"><div><h1>Reportes</h1><div class="sub">Descarga mapas, datos y análisis del pronóstico</div></div><div class="rt">'+selBox('rLoc',localOpts(IA.poi))+'</div></div>'+
+   '<div class="rgrid">'+[['png','<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>','Mapa de pronóstico','(PNG)'],
+     ['csv','<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>','Datos en series de tiempo','(CSV)'],
+     ['pdf','<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>','Reporte de análisis','(PDF)']]
+     .map(c=>'<button class="rc" data-t="'+c[0]+'">'+c[1]+'<span>'+c[2]+'</span><small>'+c[3]+' · clic para descargar</small></button>').join('')+'</div>'+
+   '<div class="pn" style="margin-top:20px"><h3>Historial de descargas</h3>'+(HIST.length?'<table class="tb"><thead><tr><th>Archivo</th><th>Tipo</th><th>Fecha</th><th style="text-align:right">Acción</th></tr></thead><tbody>'+HIST.map((h,i)=>'<tr><td>'+h.name+'</td><td>'+h.type+'</td><td>'+h.fecha+'</td><td style="text-align:right"><button class="dl" data-i="'+i+'" aria-label="Descargar de nuevo">'+ICO.dl+'</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Aún no hay descargas. Elige un reporte para generarlo.</div>')+'</div>'+
+   '';
+  $('#rLoc').onchange=e=>{ IA.poi=e.target.value; };
+  document.querySelectorAll('#v-reportes .rc').forEach(b=>b.onclick=()=>{
+    const t=b.dataset.t, p=poiById(IA.poi), d=ymd(0);
+    const done=(blob,name,type)=>{ saveBlob(blob,name); addHist(name,type,blob); if($('#v-reportes')) renderReportes(); };
+    if(t==='png') makePNG(bl=>done(bl,'mapa_'+state.varKey+'_'+ymd(state.day)+'_'+pad(state.hour)+'h.png','PNG'));
+    if(t==='csv') done(makeCSV(p),'serie_'+p.id+'_'+d+'.csv','CSV');
+    if(t==='pdf') done(makeReportPDF(p),'reporte_qhapaq_'+p.id+'_'+d+'.pdf','PDF');
+  });
+  document.querySelectorAll('#v-reportes .dl').forEach(b=>b.onclick=()=>{ const h=HIST[+b.dataset.i]; saveBlob(h.blob,h.name); });
+}
+
+/* ---------- 9 · Acerca de ---------- */
+function renderAcerca(){
+  $('#v-acerca').innerHTML='<div class="ph"><div><h1>Acerca de Qhapaq AI</h1></div></div>'+
+   '<div class="pn" style="max-width:860px"><p style="font-size:17px;line-height:1.6;color:#d3e2ee">Qhapaq AI ayuda a los <b>agricultores de la Cordillera Blanca</b> (Áncash) a decidir una cosa: <b>si deben proteger sus cultivos de la helada esta noche</b>. Usa un modelo de inteligencia artificial que mejora el pronóstico para tu zona. Con la altitud de tu chacra y la sensibilidad de tu cultivo, te dice el riesgo, la hora más fría, el mejor momento para fumigar y te deja un aviso listo para compartir por WhatsApp.</p>'+
+   '<div class="chips" style="justify-content:flex-start"><div><b>Variables</b> temperatura, humedad y viento (U, V)</div><div><b>Zona</b> Cordillera Blanca, Áncash</div><div><b>Hora</b> Perú (UTC−5)</div><div><b>Hackathon</b> IA PUCP 2026</div></div></div>';
+}
+
+/* ---------- Mi chacra · Alerta de helada (la decisión del usuario: agricultores) ---------- */
+/* Altitudes de las localidades: referenciales. El agricultor puede editar la altitud de SU chacra. */
+const ZONAS=[
+  {id:'caraz',n:'Caraz',alt:2256,lat:-9.0481,lon:-77.8089},{id:'yungay',n:'Yungay',alt:2458,lat:-9.1403,lon:-77.7463},{id:'carhuaz',n:'Carhuaz',alt:2638,lat:-9.2807,lon:-77.6458},
+  {id:'huaraz',n:'Huaraz',alt:3090,lat:-9.5277,lon:-77.5278},{id:'recuay',n:'Recuay',alt:3431,lat:-9.7226,lon:-77.4570},{id:'catac',n:'Catac',alt:3600,lat:-9.8081,lon:-77.4492}];
+/* Umbral de alerta = temperatura del AIRE (modelo). La helada sobre la planta suele ser más fría. Valores referenciales: validar con un agrónomo / SENAMHI. */
+const SENS={alta:{n:'Alta · hortalizas, habas, maíz tierno',u:4},media:{n:'Media · papa, maíz',u:2},baja:{n:'Baja · cebada, quinua',u:0}};
+const FN=['Bajo','Moderado','Alto'], FCOL=['#35d07f','#f5a623','#ff5a4f'];
+let CH={zona:'catac',alt:3600,sens:'media',day:0,quechua:true};
+try{ const s=JSON.parse(localStorage.getItem('qhapaq_chacra')||'null'); if(s) CH=Object.assign(CH,s,{day:0}); }catch(e){}
+const saveCH=()=>{ try{ localStorage.setItem('qhapaq_chacra',JSON.stringify(CH)); }catch(e){} };
+function frostNight(day){
+  const u=SENS[CH.sens].u; let mn=99,hm=0; const hrs=[];
+  for(let k=12;k<=36;k++){ const tot=day*24+k, d=Math.min(6,Math.floor(tot/24)), h=tot%24, T=pointValue('T',{elev:CH.alt},d,h); hrs.push({h,T,k}); if(k>=18&&k<=33&&T<mn){ mn=T; hm=h; } }
+  const below=hrs.filter(x=>x.k>=18&&x.k<=33&&x.T<=u);
+  return {mn,hm,below,lvl:mn<=u?2:mn<=u+2?1:0,u,hrs};
+}
+function sprayWindows(day){
+  const ok=[]; for(let h=5;h<=18;h++) ok.push(pointValue('W',{elev:CH.alt},day,h)<=15);
+  const out=[]; let a=null; ok.forEach((v,i)=>{ const h=i+5; if(v&&a===null) a=h; if((!v||h===18)&&a!==null){ out.push([a,v?h+1:h]); a=null; } }); return out;
+}
+const QU=['Kunan tuta mana qasa kanqachu.','Kunan tuta qasa kanman. Chakraykita qhaway.','Kunan tuta hatun qasa kanqa. Chakraykita waqaychay.'];
+const SUG=[['No se espera helada. Aprovecha para las labores de campo.'],
+  ['Ten lista la cobertura para las plantas sensibles.','Vuelve a revisar el pronóstico al atardecer.'],
+  ['Riega la chacra por la tarde: el suelo húmedo guarda más calor.','Cubre las plantas sensibles con plástico, paja o malla.','Evita sembrar o trasplantar en estos días.']];
+const hAP=h=>{ const a=h<12?'a. m.':'p. m.', x=h%12===0?12:h%12; return x+' '+a; };
+function renderChacra(){
+  const z=ZONAS.find(x=>x.id===CH.zona), day=CH.day, f=frostNight(day), col=FCOL[f.lvl], u=f.u, tonight=day===0;
+  const rng=f.below.length?pad(f.below[0].h)+':00 – '+pad(f.below[f.below.length-1].h)+':00':null;
+  const sw=sprayWindows(day), swTxt=sw.length?sw.map(r=>pad(r[0])+':00 – '+pad(r[1])+':00').join(' y '):'Sin ventana con viento ≤ 15 km/h';
+  const frase=f.lvl===2?'Se espera helada hacia las '+hAP(f.hm):f.lvl===1?'Podría helar hacia las '+hAP(f.hm):'No se espera helada';
+  const when=tonight?'esta noche':'la noche del '+dayLong(day);
+  const qu=(tonight?'':'Chay tuta')?QU[f.lvl].replace('Kunan tuta','Chay tuta'):QU[f.lvl];
+  const parte='🌡️ Aviso de helada · '+z.n+' ('+fmtElev(CH.alt)+' m)\\n📅 Noche del '+dayLong(day)+'\\n'+frase+'\\n'+(rng?'Horas de frío: de '+hAP(f.below[0].h)+' a '+hAP(f.below[f.below.length-1].h)+'\\n':'')+'✅ '+SUG[f.lvl].join(' ')+(CH.quechua?'\\n🗣️ Quechua: '+(tonight?QU[f.lvl]:qu):'')+'\\nQhapaq AI. Es una estimación; confirma con tu agrónomo o el SENAMHI.';
+  // gráfico 12:00 → 12:00
+  const P=f.hrs, Wd=720,Ht=250,mL=44,mR=14,mT=16,mB=30, vals=P.map(p=>p.T), lo0=Math.min(...vals,u)-1, hi0=Math.max(...vals,u)+1, st=niceStep(hi0-lo0), lo=Math.floor(lo0/st)*st, hi=Math.ceil(hi0/st)*st;
+  const X=i=>mL+(Wd-mL-mR)*i/(P.length-1), Y=v=>mT+(Ht-mT-mB)*(1-(v-lo)/(hi-lo)), yu=Y(u);
+  let g='',yt=''; for(let v=lo;v<=hi+1e-9;v+=st){ g+='<line x1="'+mL+'" x2="'+(Wd-mR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(150,190,220,.15)"/>'; yt+='<text x="'+(mL-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" fill="#b9cddd" font-size="12">'+NUMF(v)+'</text>'; }
+  const line=P.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.T).toFixed(1)).join(''), shade='M'+X(0)+' '+yu+line.replace('M','L')+'L'+X(P.length-1)+' '+yu+'Z';
+  const xt=P.map((p,i)=>p.h%3===0?'<text x="'+X(i)+'" y="'+(Ht-8)+'" text-anchor="middle" fill="#b9cddd" font-size="12">'+pad(p.h)+':00</text>':'').join('');
+  const im=P.findIndex(p=>p.k>=18&&p.k<=33&&p.h===f.hm);
+  const night='<rect x="'+X(6)+'" y="'+mT+'" width="'+(X(21)-X(6))+'" height="'+(Ht-mT-mB)+'" fill="rgba(80,110,200,.10)"/>';
+  const banner=(tonight&&f.lvl>=1)?'<div class="pn" style="border-color:'+col+';background:'+col+'1f;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="font-size:30px">⏰</div><div style="flex:1;min-width:260px"><div class="note" style="margin:0">Aviso de las 4:00 p. m.</div><div style="font-size:22px;font-weight:650">'+(f.lvl===2?'Esta noche hiela. Actúa ahora.':'Esta noche podría helar. Prepárate.')+'</div></div><button class="btn" id="cNotif">Activar aviso en este celular</button></div>':'';
+  $('#v-chacra').innerHTML=banner+'<div class="ph"><div><h1>Mi chacra · Alerta de helada</h1><div class="sub">¿Debo proteger mis cultivos? Para agricultores y productores de la Cordillera Blanca · horas de Perú (UTC−5)</div></div>'+
+   '<div class="rt">'+selBox('cZona',ZONAS.map(x=>'<option value="'+x.id+'"'+(x.id===CH.zona?' selected':'')+'>'+x.n+'</option>').join(''))+
+   '<label class="sel2"><span style="color:var(--mut);font-size:13px">Altitud de mi chacra</span><input id="cAlt" type="number" min="2000" max="5000" step="50" value="'+CH.alt+'" style="width:70px;background:transparent;border:0;color:var(--tx);font:inherit;font-size:15px;outline:0"> m</label>'+
+   selBox('cSens',Object.entries(SENS).map(([k,v])=>'<option value="'+k+'"'+(k===CH.sens?' selected':'')+'>Sensibilidad '+v.n+'</option>').join(''))+'</div></div>'+
+   '<div class="vgrid" style="grid-template-columns:430px 1fr"><div class="pn verd" style="border-color:'+col+';background:'+col+'14"><div class="big" style="gap:18px"><div style="display:flex;flex-direction:column;gap:8px;background:#0b1622;border:1px solid var(--line);border-radius:30px;padding:10px">'+[2,1,0].map(k=>'<i style="display:block;width:44px;height:44px;border-radius:50%;background:'+(k===f.lvl?FCOL[k]:'rgba(255,255,255,.08)')+';'+(k===f.lvl?'box-shadow:0 0 22px '+FCOL[k]+'aa':'')+'"></i>').join('')+'</div><div><div class="vs" style="margin:0">'+(tonight?'Esta noche':'La noche del '+dayLong(day))+'</div><div class="vt" style="color:'+col+';font-size:34px;line-height:1.15">'+frase+'</div></div></div>'+
+   '<div class="plan">'+(rng?'Frío fuerte entre las <b>'+hAP(f.below[0].h)+'</b> y las <b>'+hAP(f.below[f.below.length-1].h)+'</b><br>':'')+'<span class="note">'+z.n+' · chacra a '+fmtElev(CH.alt)+' m · mínima '+NUMF(f.mn,1)+' °C</span></div>'+
+   '<div class="why"><b>Sugerencias</b><ul style="margin:6px 0 0 18px">'+SUG[f.lvl].map(t=>'<li>'+t+'</li>').join('')+'</ul></div></div>'+
+   '<div class="pn"><h3 style="margin-bottom:4px">Temperatura en tu chacra · de 12:00 a 12:00</h3><svg viewBox="0 0 '+Wd+' '+Ht+'" style="width:100%;height:auto;display:block"><defs><clipPath id="cb"><rect x="0" y="'+yu+'" width="'+Wd+'" height="'+Ht+'"/></clipPath></defs>'+night+g+yt+xt+
+   '<path d="'+shade+'" fill="'+FCOL[2]+'" opacity=".35" clip-path="url(#cb)"/><line x1="'+mL+'" x2="'+(Wd-mR)+'" y1="'+yu+'" y2="'+yu+'" stroke="#f5a623" stroke-dasharray="6 5" stroke-width="2"/><text x="'+(Wd-mR-4)+'" y="'+(yu-6)+'" text-anchor="end" fill="#f5a623" font-size="12.5" font-weight="600">Umbral '+u+' °C</text>'+
+   '<path d="'+line+'" fill="none" stroke="#19d3e6" stroke-width="3" stroke-linejoin="round"/>'+(im>=0?'<circle cx="'+X(im)+'" cy="'+Y(f.mn)+'" r="6" fill="#fff" stroke="'+col+'" stroke-width="3"/><text x="'+X(im)+'" y="'+(Y(f.mn)+22)+'" text-anchor="middle" fill="#fff" font-size="13" font-weight="650">mín '+NUMF(f.mn,1)+' °C</text>':'')+'</svg>'+
+   '<p class="note">Zona sombreada: noche (18:00–06:00). Rojo: horas bajo el umbral.</p></div></div>'+
+   '<div class="pn" style="margin-bottom:14px"><h3>Próximas noches</h3><div class="dgrid">'+[0,1,2,3,4].map(d=>{ const q=frostNight(d); return '<button class="dc'+(d===day?' on':'')+'" data-d="'+d+'"><div class="d">'+(d===0?'Esta noche':dayLong(d))+'</div><div class="vv"><i style="background:'+FCOL[q.lvl]+'"></i>'+FN[q.lvl]+'</div><div class="s">Mín '+NUMF(q.mn,1)+' °C · '+pad(q.hm)+':00</div></button>'; }).join('')+'</div></div>'+
+   '<div class="vgrid" style="grid-template-columns:1fr 1.4fr;margin-bottom:0"><div class="pn"><h3>Mejor momento para fumigar</h3><div style="font-size:24px;font-weight:650;color:var(--cy)">'+swTxt+'</div><p class="note" style="margin-top:8px">Horas de día con viento ≤ 15 km/h ('+dayLong(day)+').</p></div>'+
+   '<div class="pn"><h3>Aviso para la comunidad</h3><div style="white-space:pre-line;font-size:14.5px;line-height:1.5;color:#d3e2ee;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px">'+parte.replace(/\\n/g,'\n')+'</div>'+
+   '<div class="vact"><button class="btn" id="cCopy">Copiar aviso</button><button class="btn wa" id="cWa">Abrir en WhatsApp</button><button class="btn" id="cVoz">🔊 Escuchar</button><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cQu" '+(CH.quechua?'checked':'')+'> Incluir quechua (por validar)</label><span class="note" id="cMsg"></span></div></div></div>'+
+   '<p class="note" style="margin-top:10px">Estimación de la temperatura del aire; la helada sobre la planta suele ser más fría. Umbrales y sugerencias referenciales: consulta con tu agrónomo o el SENAMHI. Traducción al quechua referencial: validar con un hablante de Áncash.</p>';
+  $('#cZona').onchange=e=>{ CH.zona=e.target.value; CH.alt=ZONAS.find(x=>x.id===CH.zona).alt; saveCH(); renderChacra(); };
+  $('#cAlt').onchange=e=>{ CH.alt=Math.max(2000,Math.min(5000,+e.target.value||CH.alt)); saveCH(); renderChacra(); };
+  $('#cSens').onchange=e=>{ CH.sens=e.target.value; saveCH(); renderChacra(); };
+  $('#cQu').onchange=e=>{ CH.quechua=e.target.checked; saveCH(); renderChacra(); };
+  document.querySelectorAll('#v-chacra .dc').forEach(b=>b.onclick=()=>{ CH.day=+b.dataset.d; renderChacra(); });
+  $('#cVoz').onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(frase+'. '+SUG[f.lvl].join(' ')); u.lang='es-PE'; u.rate=.92; speechSynthesis.speak(u); }catch(e){} };
+  const nb=$('#cNotif'); if(nb) nb.onclick=()=>{ try{ Notification.requestPermission().then(p=>{ if(p==='granted'){ new Notification('Qhapaq AI',{body:frase+' · '+(f.lvl===2?'Actúa ahora.':'Prepárate.')}); $('#cNotif').textContent='Aviso activado ✓'; } }); }catch(e){ $('#cNotif').textContent='Tu navegador no permite avisos'; } };
+  $('#cWa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(parte.replace(/\\n/g,'\n')),'_blank');
+  $('#cCopy').onclick=()=>{ const txt=parte.replace(/\\n/g,'\n'), ok=()=>{ $('#cMsg').textContent='Copiado ✓'; };
+    if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(ok,()=>{});
+    else { const t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){} t.remove(); } };
+}
+
+/* ---------- navegación ---------- */
+const VIEWR={chacra:renderChacra,home:()=>{layout();update();},pronosticos:renderPron,ia:renderIA,alertas:renderAlertas,acerca:renderAcerca};
+function go(v){
+  if(state.playing){ state.playing=false; clearInterval(timer); $('#play').innerHTML=playSvg; }
+  state.view=v; document.body.dataset.view=v;
+  { const bb=document.querySelector('nav .ib[data-screen="'+v+'"]'); if(bb){ bb.classList.remove('pulse'); void bb.offsetWidth; bb.classList.add('pulse'); setTimeout(()=>bb.classList.remove('pulse'),700); } }
+  document.querySelectorAll('nav .ib').forEach(b=>b.classList.toggle('on',b.dataset.screen===v));
+  $('#stage').classList.toggle('on',v==='home');
+  Object.keys(VIEWR).filter(k=>k!=='home').forEach(k=>$('#v-'+k).classList.toggle('on',k===v));
+  VIEWR[v]();
+}
+document.querySelectorAll('nav .ib').forEach(b=>b.addEventListener('click',()=>go(b.dataset.screen)));
+
+/* ---------- inicio ---------- */
+$('#place').innerHTML=POIS.map(p=>'<option value="'+p.id+'">'+(p.id==='huaraz'?'Cordillera Blanca':p.name)+'</option>').join('');
+$('#place').innerHTML='<option value="huaraz">Cordillera Blanca</option>'+POIS.filter(p=>p.id!=='huaraz').map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('');
+$('#varSel').innerHTML=Object.entries(VARS).map(([k,v])=>'<option value="'+k+'">'+v.label+'</option>').join('');
+$('#hourGrid').innerHTML=[...Array(24).keys()].map(h=>'<button data-h="'+h+'">'+pad(h)+':00</button>').join('');
+$('#hourGrid').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.hour=+b.dataset.h; update(); });
+$('#play').innerHTML=playSvg;
+(function(){ const c=$('#srcChip'); if(!c) return;
+  if(!REAL){ c.style.display=''; $('#srcTxt').textContent='Sin pronóstico cargado'; c.style.borderColor='#f5a623'; return; }
+  const P=REAL.P, ej=P.ejemplo, ch=/caché/i.test(P.fuente), g=P.generado_utc;
+  const gl=new Date(Date.UTC(+g.slice(0,4),+g.slice(4,6)-1,+g.slice(6,8),+g.slice(8,10),+g.slice(10,12))-5*3600e3);
+  const hh=Math.max(0,Math.round((Date.now()-Date.UTC(+g.slice(0,4),+g.slice(4,6)-1,+g.slice(6,8),+g.slice(8,10),+g.slice(10,12)))/3600e3));
+  c.style.display=''; $('#srcTxt').textContent= ej?'Datos de ejemplo' : (ch?'Guardado ':'Actualizado ')+(hh<1?'hace <1 h':'hace '+hh+' h'); c.title='Generado '+pad(gl.getUTCHours())+':'+pad(gl.getUTCMinutes())+' (hora Lima)';
+  if(ej||ch) c.style.borderColor='#f5a623';
+  const ip=$('#infoPop'); if(ip) ip.innerHTML+='<br><br><b>Fuente:</b> '+P.fuente+'<br><b>Modelo:</b> mismo modelo de la competencia (Kaggle).';
+})();
+buildTerrain(); buildTicks(); buildDays(); renderLegend(); buildMarks(); update();
+
+/* ---------- listas desplegables propias (reemplazan la lista nativa) ---------- */
+(function(){
+  let dd=null,cur=null;
+  const close=()=>{ if(dd){ dd.remove(); dd=null; cur=null; } };
+  document.addEventListener('mousedown',e=>{
+    const sel=e.target.closest&&e.target.closest('select');
+    if(dd&&!(e.target.closest&&e.target.closest('.ddl'))&&sel!==cur) close();
+    if(!sel||sel.disabled) return;
+    e.preventDefault(); sel.focus();
+    if(dd&&cur===sel){ close(); return; }
+    close(); cur=sel;
+    const app=$('#app'), ar=app.getBoundingClientRect(), k=ar.width/app.offsetWidth, r=sel.getBoundingClientRect();
+    dd=document.createElement('div'); dd.className='ddl';
+    [...sel.options].forEach((op,i)=>{ const o=document.createElement('div'); o.className='o'+(i===sel.selectedIndex?' on':'');
+      o.innerHTML='<span>'+op.textContent+'</span><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+      o.onmousedown=ev=>{ ev.preventDefault(); ev.stopPropagation(); sel.selectedIndex=i; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); };
+      dd.appendChild(o); });
+    app.appendChild(dd);
+    const w=Math.max(r.width/k,200); dd.style.minWidth=w+'px';
+    let left=(r.left-ar.left)/k, top=(r.bottom-ar.top)/k+6; const H=dd.offsetHeight, AH=app.offsetHeight, AW=app.offsetWidth;
+    if(top+H>AH-8) top=Math.max(8,(r.top-ar.top)/k-H-6);
+    if(left+dd.offsetWidth>AW-8) left=Math.max(8,AW-dd.offsetWidth-8);
+    dd.style.left=left+'px'; dd.style.top=top+'px';
+    const on=dd.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest'});
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  window.addEventListener('resize',close);
+  document.addEventListener('scroll',close,true);
+})();
+
+fit(); updateBell(); if(window.innerWidth<820) go('chacra');
+</script>
+</body>
+</html>
