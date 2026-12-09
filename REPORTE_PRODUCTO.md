@@ -20,7 +20,7 @@ Ensamble de **9 U-Nets** (3 configuraciones de rezagos del GFS × 3 semillas, an
 |---|---|
 | Arquitectura | Ensamble de 9 U-Nets + ridge/PCA |
 | Parámetros / tamaño de los pesos | ~89 MB (`models/modelo_v12.pt`) |
-| Score en el leaderboard público | 0.49458 |
+| Score en el leaderboard público | 0.49458 (V12, final 1) · 0.49485 (mezcla 0.6 V12 + 0.4 V11, final 2) |
 | Score en tu validación local | 0.3931 (2.ª quincena de junio 2024; climatología = 0) |
 | Tiempo de inferencia | ~100 s para 792 horas en CPU (≈ 0.13 s por hora); entrenado en Kaggle con GPU T4; inferencia del producto en CPU |
 

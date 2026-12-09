@@ -40,12 +40,23 @@ Refresca cada 1 a 6 horas; cada descarga cuenta ~221 llamadas del plan gratis de
 
 Es **el mismo modelo** de la submission final de Kaggle: un ensamble de 9 U-Nets (3 configuraciones de rezagos × 3 semillas) mezclado con una regresión ridge sobre PCA. Detalles en el reporte. Los pesos están en `models/modelo_v12.pt` (~89 MB).
 
+## Submissions finales de Kaggle
+
+| Final | Cómo se reproduce | Score público |
+|---|---|---|
+| 1 · V12 | Correr `train/submission_notebook.ipynb` (genera `submission.csv` y `models/modelo_v12.pt`) | 0.49458 |
+| 2 · Mezcla | Correr también `train/v11_notebook.ipynb`; guardar cada `submission.csv` con otro nombre (`submission_v12.csv`, `submission_v11.csv`) y luego `python train/mezclar.py submission_v12.csv submission_v11.csv submission_mezcla.csv` | 0.49485 |
+
+Ambos notebooks usan solo la data oficial, con semillas fijas, y corren en Kaggle con GPU T4. **El producto usa los pesos del V12**, que es la parte principal (60 %) de la mezcla.
+
 ## Estructura
 
 ```text
 ├── REPORTE_PRODUCTO.md
 ├── requirements.txt
-├── train/submission_notebook.ipynb   ← entrena y genera el submission.csv final
+├── train/submission_notebook.ipynb   ← V12: entrena y genera el submission.csv final 1 (0.49458)
+├── train/v11_notebook.ipynb          ← V11 (0.49174), usado solo en la mezcla del final 2
+├── train/mezclar.py                  ← 0.6 × V12 + 0.4 × V11 = final 2 (0.49485)
 ├── models/modelo_v12.pt              ← pesos del modelo final
 └── app/
     ├── index.html                    ← la plataforma
