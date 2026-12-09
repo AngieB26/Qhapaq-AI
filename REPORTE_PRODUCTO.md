@@ -13,15 +13,16 @@ Ensamble de **9 U-Nets** (3 configuraciones de rezagos del GFS × 3 semillas, an
 - **Entradas de la U-Net:** ventana de GFS normalizada (grilla gruesa 17×13), remuestreada a 3 km, más rasgos de relieve (DEM) y un mapa estático aprendido.
 - **Salida:** anomalía normalizada respecto a la climatología horaria; predicción = climatología[hora] + salida × desviación.
 - **Mezcla:** pesos de la U-Net por variable, [RH, T, U, V] = [0.4, 0.5, 0.6, 0.7] (el resto es ridge). La humedad se recorta a 0–100 %.
+- **Entrenamiento:** 24 a 30 épocas por red (pérdida = promedio del RMSE por variable) y 4 épocas de ajuste fino con los últimos 75 días; reproducible con `train/submission_notebook.ipynb`.
 - **Validación:** corte temporal (últimas semanas de junio de 2024), nunca split aleatorio.
 
 | | |
 |---|---|
 | Arquitectura | Ensamble de 9 U-Nets + ridge/PCA |
 | Parámetros / tamaño de los pesos | ~89 MB (`models/modelo_v12.pt`) |
-| Score en el leaderboard público | [COMPLETAR con el score de la submission V12] |
-| Score en tu validación local | [COMPLETAR] |
-| Tiempo de inferencia | ~100 s para 792 horas en CPU (≈ 0.13 s por hora); [COMPLETAR hardware] |
+| Score en el leaderboard público | 0.49458 |
+| Score en tu validación local | 0.3931 (2.ª quincena de junio 2024; climatología = 0) |
+| Tiempo de inferencia | ~100 s para 792 horas en CPU (≈ 0.13 s por hora); entrenado en Kaggle con GPU T4; inferencia del producto en CPU |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
