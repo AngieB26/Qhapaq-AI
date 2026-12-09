@@ -812,7 +812,8 @@ function renderCard(){
    '</div>'+
    '<div id="ai"><div class="h"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cy)" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Análisis de Qhapaq AI</div>'+
    '<div class="a">'+titulo+'</div><div class="b">'+cuerpo+'</div>'+
-   '<svg class="bgw" width="150" height="56" viewBox="0 0 150 56" fill="none"><path d="M0 56 50 18l22 18 28-26 50 46z" fill="rgba(25,211,230,.20)"/></svg></div>';
+   '<svg class="bgw" width="150" height="56" viewBox="0 0 150 56" fill="none"><path d="M0 56 50 18l22 18 28-26 50 46z" fill="rgba(25,211,230,.20)"/></svg>'+
+   '<button onclick="go(\'ia\')" style="margin-top:10px;font-size:13.5px;color:var(--cy);display:flex;align-items:center;gap:5px;position:relative;z-index:1;padding:0">Ver análisis completo <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>';
   $('#star').addEventListener('click',()=>{ state.fav[p.id]=!state.fav[p.id]; $('#star').classList.toggle('on',!!state.fav[p.id]); });
 }
 
@@ -1335,7 +1336,12 @@ buildTerrain(); buildTicks(); buildDays(); renderLegend(); buildMarks(); update(
   document.addEventListener('scroll',close,true);
 })();
 
-fit(); updateBell(); if(window.innerWidth<820) go('chacra');
+/* --- navegación extra: logo → home; sección IA en tarjeta → página IA --- */
+(function(){
+  const brand=document.querySelector('.brand');
+  if(brand){ brand.style.cursor='pointer'; brand.addEventListener('click',()=>go('home')); }
+})();
+fit(); updateBell(); if(window.innerWidth<1100) go('chacra');
 </script>
 </body>
 </html>
