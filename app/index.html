@@ -35,7 +35,9 @@
   .avatar{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:rgba(255,255,255,.05)}
   .pop{position:absolute;top:56px;right:0;z-index:40;background:#0a2036;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
   .pop.open{display:block}
-  #hourPop{width:290px}
+  #hourPop{width:320px}
+  #hourPop .pt{font-size:12px;color:var(--mut);margin:2px 0 6px}
+  #hourPop #dayGrid{grid-template-columns:repeat(4,1fr);margin-bottom:12px}
   #hourPop .g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
   #hourPop button{padding:7px 0;border-radius:8px;border:1px solid var(--line);font-size:14px}
   #hourPop button.on{background:var(--cy);color:#04202a;font-weight:700;border-color:var(--cy)}
@@ -75,6 +77,7 @@
   #zoom .zb{width:44px;height:44px;display:grid;place-items:center;font-size:24px;line-height:1}
   #zoom .z1{border-radius:12px 12px 0 0;border-bottom:0}
   #zoom .z2{border-radius:0 0 12px 12px}
+  #zoom .zb.dis{opacity:.35;cursor:default}
   #loc{margin-top:10px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
   #scale{position:absolute;left:84px;bottom:232px;font-size:13px;color:#e6f1f9;text-shadow:0 1px 4px rgba(0,0,0,.7)}
   #scale .bar{position:relative;height:9px;border:2px solid #fff;border-top:0;margin-top:5px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
@@ -111,8 +114,9 @@
   #play{width:58px;height:58px;border-radius:50%;background:var(--cy);display:grid;place-items:center;color:#032130;flex:none;box-shadow:0 0 22px rgba(25,211,230,.45)}
   #next{width:38px;height:38px;display:grid;place-items:center;color:var(--tx);flex:none}
   #tl .vs{width:1px;height:46px;background:var(--line);flex:none}
-  #days{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;flex:none}
-  #days button{padding:9px 17px;border-radius:999px;font-size:15px;white-space:nowrap;color:#dbe8f2}
+  #days{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;flex:0 1 auto;max-width:46%;overflow-x:auto;scrollbar-width:none}
+  #days::-webkit-scrollbar{display:none}
+  #days button{padding:9px 13px;border-radius:999px;font-size:15px;white-space:nowrap;color:#dbe8f2}
   #days button.on{background:var(--cy);color:#032130;font-weight:650}
   #track{position:relative;flex:1;height:64px;margin:0 8px}
   #track .rail{position:absolute;left:0;right:0;top:36px;height:3px;border-radius:2px;background:rgba(190,215,235,.45)}
@@ -292,7 +296,7 @@
   .hbar .lb{font-size:12.5px;color:#cfe0ee;text-align:center;margin-top:5px}
   .hwin{position:absolute;top:-6px;height:50px;border:2px solid var(--cy);border-radius:10px;pointer-events:none;box-shadow:0 0 14px rgba(25,211,230,.45)}
   .hwin span{position:absolute;top:-22px;font-size:12.5px;font-weight:650;color:var(--cy);white-space:nowrap;transform:translateX(-50%)}
-  .dgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
   .dc{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.03);text-align:left;transition:.15s}
   .dc:hover{background:rgba(255,255,255,.07)}
   .dc.on{border-color:var(--cy);background:rgba(25,211,230,.1)}
@@ -334,6 +338,23 @@
   body.phone #v-chacra .btn{flex:1 1 100%;justify-content:center}
   body.phone #frost{width:calc(100% - 20px)}
   body.phone #card{width:calc(100% - 20px);max-width:340px}
+  /* celular: la barra de tiempo en dos filas (días arriba, horas abajo) y la leyenda debajo del riesgo de helada */
+  body.phone #bottom{left:10px;right:10px;bottom:10px;gap:8px}
+  body.phone #tl{height:auto;flex-wrap:wrap;padding:10px 12px 4px;gap:6px 10px}
+  body.phone #tl .vs{display:none}
+  body.phone #play{width:46px;height:46px}
+  body.phone #days{flex:1 1 0;max-width:none;min-width:0}
+  body.phone #days button{padding:8px 11px;font-size:14px}
+  body.phone #track{flex:1 1 100%;margin:0 8px;height:60px}
+  body.phone #track .tkl{font-size:11px}
+  body.phone #lrow{flex-direction:column;gap:8px}
+  body.phone #legend{height:auto;min-height:56px;gap:10px;padding:6px 14px;flex-direction:column;align-items:stretch}
+  body.phone #legend .nm{font-size:14px;min-width:0}
+  body.phone #lbar{height:46px;margin:0;flex:none}
+  body.phone #lbar .t{font-size:11px}
+  body.phone #frost{width:100%;height:52px}
+  body.phone #zoom{bottom:auto;top:12px;left:auto;right:12px}
+  body.phone #scale{display:none}
 
   /* ---------- brillo y reflejo al presionar el menú ---------- */
   nav .ib{overflow:hidden;transition:background .2s,color .2s,box-shadow .25s,transform .12s}
@@ -393,7 +414,7 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
       <span id="dateTxt">Mar, 08 dic</span><span class="sep"></span><span id="hourTxt">10:00</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
-      <div class="pop" id="hourPop"><div class="g" id="hourGrid"></div></div>
+      <div class="pop" id="hourPop"><div class="pt">Día</div><div class="g" id="dayGrid"></div><div class="pt">Hora</div><div class="g" id="hourGrid"></div></div>
     </div>
   </header>
 
@@ -497,6 +518,10 @@ const REAL = (()=>{
   const dec=(b,sc)=>{ const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const a=new Int16Array(u.buffer); const f=new Float32Array(a.length); for(let i=0;i<a.length;i++) f[i]=a[i]/sc; return f; };
   const R={P, NT:P.times.length, rows:P.rows, cols:P.cols, lats:P.lats, lons:P.lons, N:P.rows*P.cols};
   R.dem=dec(P.dem,1); for(const k of ['RH','T','U','V']) R[k]=dec(P[k],100);
+  // El WRF de entrenamiento se reinicia cada día a las 00 UTC (19:00 en Lima) y el modelo copió ese salto.
+  // Se reemplaza esa hora por el promedio de la hora anterior y la siguiente.
+  const NN=P.rows*P.cols;
+  for(let i=1;i<P.times.length-1;i++) if(P.times[i].slice(8,10)==='00') for(const k of ['RH','T','U','V']){ const a=R[k], o=i*NN; for(let c=0;c<NN;c++) a[o+c]=(a[o-NN+c]+a[o+NN+c])/2; }
   R.lat0=P.lats[0]; R.lat1=P.lats[P.rows-1]; R.lon0=P.lons[0]; R.lon1=P.lons[P.cols-1];
   // media regional reducida a 3000 m (para las funciones antiguas basadas en altitud)
   R.t3=new Float32Array(R.NT); R.rh=new Float32Array(R.NT); R.u=new Float32Array(R.NT); R.v=new Float32Array(R.NT);
@@ -505,8 +530,12 @@ const REAL = (()=>{
   const t0=P.times[0], d0=new Date(Date.UTC(+t0.slice(0,4),+t0.slice(4,6)-1,+t0.slice(6,8),+t0.slice(8,10)-5));
   R.base=new Date(d0.getUTCFullYear(),d0.getUTCMonth(),d0.getUTCDate());
   R.ndias=Math.floor(R.NT/24);
+  // índice del día de HOY (hora de Lima) dentro del pronóstico
+  const lima=new Date(Date.now()-5*3600e3), hoyL=Date.UTC(lima.getUTCFullYear(),lima.getUTCMonth(),lima.getUTCDate());
+  R.hoy=Math.max(0,Math.min(R.ndias-1,Math.round((hoyL-Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth(),d0.getUTCDate()))/864e5)));
   return R;
 })();
+const ND=REAL?REAL.ndias:3, LAST=ND-1, DHOY=REAL?REAL.hoy:0;   // días disponibles, último día, día de hoy
 const rIdx=(day,h)=>REAL? Math.max(0,Math.min(REAL.NT-1,day*24+h)) : 0;
 function bil(arr,i,lat,lon){
   const R=REAL, fy=clamp((lat-R.lat0)/(R.lat1-R.lat0),0,1)*(R.rows-1), fx=clamp((lon-R.lon0)/(R.lon1-R.lon0),0,1)*(R.cols-1);
@@ -601,7 +630,7 @@ function shadeTerrain(){
 /* ---------- modelo de demostración (se reemplaza con getGrid) ---------- */
 const DAY_OFF = [0, 0.8, 1.6, 0.2, -0.6, 0.9, 1.4];
 const phase = h => Math.sin(2*Math.PI*(h-8)/24);
-const T3000 = (h,day) => REAL ? REAL.t3[rIdx(day,h)] : 9.8 + 5*phase(h) + DAY_OFF[day];
+const T3000 = (h,day) => REAL ? REAL.t3[rIdx(day,h)] : 9.8 + 5*phase(h) + DAY_OFF[day%7];
 function valueFns(varKey, day, h){
   if(REAL){ const i=rIdx(day,h); if(varKey==='T'){ const t0=REAL.t3[i]; return e=>t0-6.5*(e-3000)/1000; }
     if(varKey==='W'){ const w=Math.hypot(REAL.u[i],REAL.v[i])*3.6; return ()=>w; }
@@ -646,7 +675,7 @@ const LUTS = Object.fromEntries(Object.entries(VARS).map(([k,v])=>[k,makeLUT(v)]
 
 /* ---------- estado ---------- */
 const hoy = new Date();
-const state = { varKey:'T', day:0, hour:10, zoom:1, sel:'huaraz', playing:false, fav:{}, view:'home', base:REAL?REAL.base:new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()) };
+const state = { varKey:'T', day:DHOY, hour:10, zoom:1, sel:'huaraz', playing:false, fav:{}, view:'home', base:REAL?REAL.base:new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()) };
 if(REAL&&!REAL.P.ejemplo){ state.hour=new Date(Date.now()-5*3600e3).getUTCHours(); }
 const cv=$('#cv'), ctx=cv.getContext('2d'); cv.width=W; cv.height=H;
 const img=ctx.createImageData(W,H);
@@ -670,8 +699,10 @@ function renderMap(){
 /* ---------- geometría (cover + zoom) ---------- */
 const stage=$('#stage'), marks=$('#marks');
 let geo={s:1,ox:0,oy:0};
+function zoomMin(){ const sw=stage.clientWidth||W, sh=stage.clientHeight||H; return Math.min(1, Math.min(sw/W,sh/H)/Math.max(sw/W,sh/H)); }
 function layout(){
-  const sw=stage.clientWidth, sh=stage.clientHeight, z=state.zoom;
+  const sw=stage.clientWidth, sh=stage.clientHeight; state.zoom=clamp(state.zoom,zoomMin(),3); const z=state.zoom;
+  $('#zin').classList.toggle('dis',z>=3-1e-6); $('#zout').classList.toggle('dis',z<=zoomMin()+1e-6);
   const s=Math.max(sw/W, sh/H)*z, ox=(sw-W*s)/2, oy=(sh-H*s)/2; geo={s,ox,oy};
   cv.style.width=W*s+'px'; cv.style.height=H*s+'px'; cv.style.left=ox+'px'; cv.style.top=oy+'px';
   for(const el of marks.children){ const p=POIS.find(q=>q.id===el.dataset.id); el.style.left=(ox+p.x*W*s)+'px'; el.style.top=(oy+p.y*H*s)+'px'; el.style.display=(p.y<0||p.y>1)?'none':''; }
@@ -703,15 +734,16 @@ function iconFor(t,rh){
   if(rh>82) return '<svg width="64" height="62" viewBox="0 0 64 62">'+cloud+'</svg>';
   return '<svg width="64" height="62" viewBox="0 0 64 62">'+sun+cloud+'</svg>';
 }
-function minNext24(elev,day,h){ let m=1e9, mh=h; for(let k=0;k<24;k++){ const hh=(h+k)%24, dd=Math.min(2,day+(h+k>=24?1:0)); const t=tAt(elev,dd,hh); if(t<m){m=t;mh=hh;} } return {min:m,hour:mh}; }
+function minNext24(elev,day,h){ let m=1e9, mh=h; for(let k=0;k<24;k++){ const hh=(h+k)%24, dd=Math.min(LAST,day+(h+k>=24?1:0)); const t=tAt(elev,dd,hh); if(t<m){m=t;mh=hh;} } return {min:m,hour:mh}; }
 function renderCard(){
   const p=POIS.find(q=>q.id===state.sel), {day,hour}=state;
   const T=pointValue('T',p,day,hour), RH=pointValue('RH',p,day,hour), w=windAt(p,day,hour);
   const vk = w.kmh>4.8 ? 13.12+0.6215*T-11.37*Math.pow(w.kmh,.16)+0.3965*T*Math.pow(w.kmh,.16) : T;
   const P = 1013*Math.exp(-p.elev/7600);
   const cur4=tAt(4000,day,hour), mn=minNext24(4000,day,hour), drop=Math.max(0,cur4-mn.min);
-  const titulo = drop>=2 ? 'Descenso térmico en zonas altas durante la madrugada.' : 'Condiciones térmicas estables en zonas altas.';
-  const cuerpo = 'Se prevé una disminución de hasta '+Math.round(drop)+' °C en localidades por encima de 4,000 m s. n. m., con condiciones '+(mn.min<=0?'propicias para heladas.':'sin riesgo significativo de heladas.');
+  let pm=1e9, ph=hour; for(let k=0;k<24;k++){ const tot=day*24+hour+k, dd=Math.min(LAST,Math.floor(tot/24)), hh=tot%24, t=pointValue('T',p,dd,hh); if(t<pm){ pm=t; ph=hh; } }
+  const titulo = mn.min<=0 ? 'Posible helada en zonas altas.' : drop>=2 ? 'Descenso térmico en zonas altas durante la madrugada.' : 'Condiciones térmicas estables en zonas altas.';
+  const cuerpo = 'En '+p.name+' la mínima de las próximas 24 horas será de '+NUMF(pm,1)+' °C hacia las '+pad(ph)+':00. Por encima de 4,000 m s. n. m. bajará hasta '+NUMF(mn.min,1)+' °C ('+Math.round(drop)+' °C menos que ahora), '+(mn.min<=0?'con condiciones propicias para heladas.':'sin riesgo significativo de heladas.');
   $('#card').innerHTML=
    '<div class="hd"><svg width="34" height="34" viewBox="0 0 24 24" fill="var(--cy)"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>'+
    '<div><h2>'+p.name+'</h2><div class="loc">'+p.region+' · '+fmtElev(p.elev)+' m s. n. m.</div></div>'+
@@ -748,20 +780,23 @@ function buildTicks(){
   let h=''; for(let k=0;k<24;k+=3) h+='<span class="tk" style="left:'+(k/23*100)+'%"></span><span class="tkl" style="left:'+(k/23*100)+'%">'+pad(k)+':00</span>'; $('#ticks').innerHTML=h;
 }
 function buildDays(){
-  $('#days').innerHTML=''; for(let d=0;d<3;d++){ const dt=new Date(state.base); dt.setDate(dt.getDate()+d);
-    const b=document.createElement('button'); b.textContent=DIAS[dt.getDay()]+' '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; b.className=d===state.day?'on':''; b.onclick=()=>{ state.day=d; update(); }; $('#days').appendChild(b); }
+  $('#days').innerHTML=''; $('#dayGrid').innerHTML='';
+  for(let d=0;d<ND;d++){ const dt=new Date(state.base); dt.setDate(dt.getDate()+d); const lbl=(d===DHOY?'Hoy':DIAS[dt.getDay()])+' '+pad(dt.getDate());
+    const b=document.createElement('button'); b.textContent=lbl; b.title=DIAS[dt.getDay()]+' '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; b.className=d===state.day?'on':''; b.onclick=()=>{ state.day=d; update(); }; $('#days').appendChild(b);
+    const b2=b.cloneNode(true); b2.onclick=()=>{ state.day=d; update(); }; $('#dayGrid').appendChild(b2); }
 }
 function syncTime(){
   const dt=new Date(state.base); dt.setDate(dt.getDate()+state.day);
   $('#dateTxt').textContent=DIAS[dt.getDay()]+', '+pad(dt.getDate())+' '+MESES[dt.getMonth()]; $('#hourTxt').textContent=pad(state.hour)+':00';
   const pc=state.hour/23*100; $('#thumb').style.left=pc+'%'; $('#fill').style.width=pc+'%'; const tip=$('#tip'); tip.style.left=pc+'%'; tip.textContent=pad(state.hour)+':00';
-  $('#slider').value=state.hour; [...$('#days').children].forEach((b,i)=>b.classList.toggle('on',i===state.day));
+  $('#slider').value=state.hour; [...$('#days').children].forEach((b,i)=>{ b.classList.toggle('on',i===state.day); if(i===state.day) b.scrollIntoView({block:'nearest',inline:'nearest'}); });
+  [...$('#dayGrid').children].forEach((b,i)=>b.classList.toggle('on',i===state.day));
   [...$('#hourGrid').children].forEach((b,i)=>b.classList.toggle('on',i===state.hour));
 }
 const playSvg='<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>', pauseSvg='<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1"/></svg>';
 
 let timer=null;
-function step(){ state.hour++; if(state.hour>23){ state.hour=0; state.day=(state.day+1)%3; } update(); }
+function step(){ state.hour++; if(state.hour>23){ state.hour=0; state.day=(state.day+1)%ND; } update(); }
 function update(){ syncTime(); renderMap(); renderCard(); renderFrost(); }
 
 /* ---------- eventos ---------- */
@@ -771,7 +806,7 @@ $('#next').addEventListener('click',step);
 $('#varSel').addEventListener('change',e=>{ state.varKey=e.target.value; renderLegend(); renderMap(); });
 $('#place').addEventListener('change',e=>select(e.target.value));
 $('#zin').onclick=()=>{ state.zoom=Math.min(3,state.zoom*1.25); layout(); };
-$('#zout').onclick=()=>{ state.zoom=Math.max(1,state.zoom/1.25); layout(); };
+$('#zout').onclick=()=>{ state.zoom=Math.max(zoomMin(),state.zoom/1.25); layout(); };
 $('#loc').onclick=()=>{ state.zoom=1; layout(); select('huaraz'); };
 $('#infoBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#infoPop').classList.toggle('open'); });
 $('#dateChip').addEventListener('click',e=>{ if(e.target.closest('#hourPop')) return; $('#hourPop').classList.toggle('open'); });
@@ -814,17 +849,17 @@ function wAlt(elev,day,h){
   const key=Math.round(elev/100)*100; let cells=_bk['w'+key];
   if(!cells){ cells=[]; for(let c=0;c<REAL.N;c++) if(REAL.dem[c]>=key-500) cells.push(c); _bk['w'+key]=cells; }
   if(cells.length<5) return windAt({elev},day,h).kmh;
-  const o=rIdx(Math.min(6,day),h)*REAL.N; let a=0; for(const c of cells) a+=Math.hypot(REAL.U[o+c],REAL.V[o+c]); return a/cells.length*3.6;
+  const o=rIdx(Math.min(LAST,day),h)*REAL.N; let a=0; for(const c of cells) a+=Math.hypot(REAL.U[o+c],REAL.V[o+c]); return a/cells.length*3.6;
 }
 function tAt(elev,day,h){
-  const lapse=T3000(h,Math.min(6,day))-6.5*(elev-3000)/1000;
+  const lapse=T3000(h,Math.min(LAST,day))-6.5*(elev-3000)/1000;
   if(!REAL) return lapse;
   const key=Math.round(elev/100)*100; let cells=_bk[key];
   if(!cells){ cells=[]; for(let c=0;c<REAL.N;c++) if(Math.abs(REAL.dem[c]-key)<=350) cells.push(c); _bk[key]=cells; }
   if(cells.length<5) return lapse;
-  const o=rIdx(Math.min(6,day),h)*REAL.N; let a=0; for(const c of cells) a+=REAL.T[o+c]; return a/cells.length;
+  const o=rIdx(Math.min(LAST,day),h)*REAL.N; let a=0; for(const c of cells) a+=REAL.T[o+c]; return a/cells.length;
 }
-function seriesOf(p,varKey,day0,h0,n,step=1){ const o=[]; for(let k=0;k<n;k++){ const tot=day0*24+h0+k*step, d=Math.min(6,Math.floor(tot/24)), h=tot%24; o.push({d,h,v:pointValue(varKey,p,d,h)}); } return o; }
+function seriesOf(p,varKey,day0,h0,n,step=1){ const o=[]; for(let k=0;k<n;k++){ const tot=day0*24+h0+k*step, d=Math.min(LAST,Math.floor(tot/24)), h=tot%24; o.push({d,h,v:pointValue(varKey,p,d,h)}); } return o; }
 const poiById=id=>POIS.find(p=>p.id===id);
 const localOpts=sel=>POIS.map(p=>'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+p.name+'</option>').join('');
 const selBox=(id,opts)=>'<label class="sel2"><select id="'+id+'">'+opts+'</select>'+ICO.chev+'</label>';
@@ -833,18 +868,26 @@ const VARNAME={T:'Temperatura',RH:'Humedad',W:'Viento'};
 /* ---------- alertas (calculadas con el modelo) ---------- */
 const LVL={Bajo:'#35d07f',Moderado:'#f5a623',Alto:'#ff5a4f'};
 function computeAlerts(day){
-  const hs=[...Array(24).keys()], fr=frostNight(day), lf=FN[fr.lvl], c0=fr.below.length?fr.below[0].h:fr.hm, c1=fr.below.length?fr.below[fr.below.length-1].h:fr.hm;
-  const d1=Math.min(6,day+1), m5=Math.min(...hs.map(h=>tAt(5000,d1,h))), ld=m5<=-10?'Alto':m5<=-6?'Moderado':'Bajo';
-  const wm=Math.max(...hs.map(h=>wAlt(4500,day,h))), lw=wm>=60?'Alto':wm>=40?'Moderado':'Bajo';
+  const hs=[...Array(24).keys()], fr=frostNight(day), lf=FN[fr.lvl], z=ZONAS.find(x=>x.id===CH.zona)||{n:'tu zona'};
+  const d1=Math.min(LAST,day+1), t5=hs.map(h=>tAt(5000,d1,h)), m5=Math.min(...t5), h5=t5.indexOf(m5), ld=m5<=-10?'Alto':m5<=-6?'Moderado':'Bajo';
+  const w=hs.map(h=>wAlt(4500,day,h)), wm=Math.max(...w), hw=w.indexOf(wm), lw=wm>=60?'Alto':wm>=40?'Moderado':'Bajo';
+  const noche=(day===DHOY?'Esta noche':'Noche del '+dayLong(day))+' (de 6 p. m. a 9 a. m.)';
+  const frio=fr.below.length?'Bajo '+fr.u+' °C entre las '+hAP(fr.below[0].h)+' y las '+hAP(fr.below[fr.below.length-1].h)+'. ':'';
   return [
-    {key:'helada',title:'Riesgo de helada',level:lf,icon:ICO.warn,when:'Noche del '+dayLong(day)+' · '+pad(c0)+':00 – '+pad(c1)+':00',detail:'En tu chacra a '+fmtElev(CH.alt)+' m (mínima '+NUMF(fr.mn,1)+' °C; umbral '+fr.u+' °C)'},
-    {key:'viento',title:'Viento fuerte',level:lw,icon:ICO.wind.replace(/40/g,'30'),when:dayLong(day)+' · 24 horas',detail:'Racha media máxima de '+Math.round(wm)+' km/h a 4,500 m s. n. m.'},
-    {key:'descenso',title:'Descenso térmico',level:ld,icon:ICO.therm.replace(/40/g,'30'),when:dayLong(d1)+' · Hasta '+NUMF(m5,0)+' °C en zonas altas',detail:'Mínima esperada a 5,000 m s. n. m.'},
+    {key:'helada',title:'Riesgo de helada',level:lf,icon:ICO.warn,when:noche,
+     detail:frio+'Lo más frío en tu chacra ('+z.n+', '+fmtElev(CH.alt)+' m): '+NUMF(fr.mn,1)+' °C hacia las '+hAP(fr.hm),
+     rule:'Para tu cultivo hay riesgo si baja de '+fr.u+' °C (Moderado si baja de '+(fr.u+2)+' °C).'},
+    {key:'viento',title:'Viento fuerte',level:lw,icon:ICO.wind.replace(/40/g,'30'),when:(day===DHOY?'Hoy, ':'')+dayLong(day)+' (todo el día)',
+     detail:'Viento más fuerte en las zonas altas (sobre 4,000 m): '+Math.round(wm)+' km/h hacia las '+hAP(hw),
+     rule:'Se avisa desde 40 km/h (Moderado) y 60 km/h (Alto).'},
+    {key:'descenso',title:'Frío en los nevados',level:ld,icon:ICO.therm.replace(/40/g,'30'),when:(d1===DHOY+1?'Mañana, ':'')+dayLong(d1),
+     detail:'A 5,000 m de altura la temperatura bajará hasta '+NUMF(m5,0)+' °C hacia las '+hAP(h5),
+     rule:'Se avisa desde −6 °C (Moderado) y −10 °C (Alto). Útil para pastores y andinistas.'},
   ];
 }
 let ALERT_ON={helada:true,viento:false,descenso:true};
 try{ const s=JSON.parse(localStorage.getItem('qhapaq_alertas')||'null'); if(s) ALERT_ON=Object.assign(ALERT_ON,s); }catch(e){}
-function updateBell(){ const a=computeAlerts(0); $('#bellDot').classList.toggle('show',a.some(x=>ALERT_ON[x.key]&&x.level!=='Bajo')); }
+function updateBell(){ const a=computeAlerts(DHOY); $('#bellDot').classList.toggle('show',a.some(x=>ALERT_ON[x.key]&&x.level!=='Bajo')); }
 
 /* ---------- 2 · Capas ---------- */
 const CAPAS=[
@@ -869,7 +912,7 @@ function renderPron(){
   const p=poiById(PRON.poi), V=VARS[PRON.varKey], day0=state.day, h0=state.hour;
   let cells=[], ser=[], xl=[];
   if(PRON.mode==='24h'){
-    cells=[...Array(6).keys()].map(k=>{ const tot=day0*24+h0+k*3, d=Math.min(6,Math.floor(tot/24)), h=tot%24; return {t:pad(h)+':00',T:pointValue('T',p,d,h),RH:pointValue('RH',p,d,h)}; });
+    cells=[...Array(6).keys()].map(k=>{ const tot=day0*24+h0+k*3, d=Math.min(LAST,Math.floor(tot/24)), h=tot%24; return {t:pad(h)+':00',T:pointValue('T',p,d,h),RH:pointValue('RH',p,d,h)}; });
     ser=seriesOf(p,PRON.varKey,day0,h0,25,1); xl=ser.map((s,i)=>i%3===0?pad(s.h)+':00':'');
   } else {
     const nd=PRON.mode==='3d'?3:7;
@@ -903,7 +946,7 @@ function renderPron(){
 const IA={poi:'huaraz',focus:'T',stamp:null,gen:false};
 function compassOf(deg){ return ['N','NE','E','SE','S','SO','O','NO'][Math.round(deg/45)%8]; }
 function genFindings(p,focus,day,h){
-  const nx=[...Array(24).keys()].map(k=>({d:Math.min(6,day+Math.floor((h+k)/24)),h:(h+k)%24}));
+  const nx=[...Array(24).keys()].map(k=>({d:Math.min(LAST,day+Math.floor((h+k)/24)),h:(h+k)%24}));
   const cur4=tAt(4000,day,h), t4=nx.map(x=>tAt(4000,x.d,x.h)), mn=Math.min(...t4), drop=Math.max(0,cur4-mn);
   const rh=nx.map(x=>pointValue('RH',p,x.d,x.h)), rhM=Math.max(...rh), rhH=nx[rh.indexOf(rhM)].h;
   const w=nx.map(x=>windAt(p,x.d,x.h)), wM=Math.max(...w.map(a=>a.kmh)), wi=w.findIndex(a=>a.kmh===wM);
@@ -968,17 +1011,17 @@ function renderZona(){
 
 /* ---------- 7 · Alertas ---------- */
 function renderAlertas(){
-  const al=computeAlerts(0);
-  $('#v-alertas').innerHTML='<div class="ph"><div><h1>Alertas y notificaciones</h1><div class="sub">Eventos de riesgo climático en la Cordillera Blanca</div></div></div>'+
-   al.map(a=>'<div class="al '+(a.level==='Bajo'?'':a.level.toLowerCase())+'"><div class="ai" style="background:'+LVL[a.level]+'22;color:'+LVL[a.level]+'">'+a.icon+'</div><div><div class="tt">'+a.title+' – <span style="color:'+LVL[a.level]+'">'+a.level+'</span></div><div class="ww">'+a.when+'</div><div class="ww" style="color:var(--mut)">'+a.detail+'</div></div><button class="tg'+(ALERT_ON[a.key]?' on':'')+'" data-k="'+a.key+'" aria-label="Notificaciones de '+a.title+'"></button></div>').join('')+
-   '<p class="note">Niveles: Bajo, Moderado y Alto, calculados con la temperatura y el viento pronosticados. El interruptor activa o desactiva el aviso de cada alerta.</p>';
+  const al=computeAlerts(DHOY);
+  $('#v-alertas').innerHTML='<div class="ph"><div><h1>Alertas y notificaciones</h1><div class="sub">Riesgos del clima para hoy y mañana, calculados con el pronóstico</div></div></div>'+
+   al.map(a=>'<div class="al '+(a.level==='Bajo'?'':a.level.toLowerCase())+'"><div class="ai" style="background:'+LVL[a.level]+'22;color:'+LVL[a.level]+'">'+a.icon+'</div><div><div class="tt">'+a.title+' – <span style="color:'+LVL[a.level]+'">'+(a.level==='Bajo'?'Bajo (sin peligro)':a.level)+'</span></div><div class="ww">'+a.when+'</div><div class="ww">'+a.detail+'</div><div class="ww" style="color:var(--mut);font-size:13px">'+a.rule+'</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-left:auto"><button class="tg'+(ALERT_ON[a.key]?' on':'')+'" data-k="'+a.key+'" aria-label="Avisarme de '+a.title+'"></button><span class="note" style="font-size:12px">Avisarme</span></div></div>').join('')+
+   '<p class="note">Bajo = sin peligro · Moderado = prepárate · Alto = actúa. Con «Avisarme» encendido, la campana del menú muestra un punto rojo cuando esa alerta sube a Moderado o Alto. Para cambiar tu zona, altitud o cultivo, entra a «Mi chacra».</p>';
   document.querySelectorAll('#v-alertas .tg').forEach(b=>b.onclick=()=>{ ALERT_ON[b.dataset.k]=!ALERT_ON[b.dataset.k]; b.classList.toggle('on',ALERT_ON[b.dataset.k]); try{ localStorage.setItem('qhapaq_alertas',JSON.stringify(ALERT_ON)); }catch(e){} updateBell(); });
 }
 
 /* ---------- 8 · Reportes (descargas reales) ---------- */
 const HIST=[];
 function saveBlob(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
-function addHist(name,type,blob){ const n=new Date(); HIST.unshift({name,type,blob,fecha:dayLong(0)+' · '+pad(n.getHours())+':'+pad(n.getMinutes())}); }
+function addHist(name,type,blob){ const n=new Date(); HIST.unshift({name,type,blob,fecha:DIAS[n.getDay()]+', '+pad(n.getDate())+' '+MESES[n.getMonth()]+' · '+pad(n.getHours())+':'+pad(n.getMinutes())}); }
 function makePNG(cb){
   const v=VARS[state.varKey], c=document.createElement('canvas'); c.width=1680; c.height=1080; const x=c.getContext('2d');
   x.fillStyle='#06121f'; x.fillRect(0,0,1680,1080); x.fillStyle='#eaf4fb'; x.font='600 34px sans-serif'; x.fillText('QHAPAQ AI · '+v.label+' ('+v.unit+')',32,56);
@@ -990,7 +1033,7 @@ function makePNG(cb){
 }
 function makeCSV(p){
   const rows=['fecha_hora_local,localidad,elevacion_m,temperatura_C,humedad_pct,viento_kmh,viento_u_ms,viento_v_ms,fuente'];
-  for(let d=0;d<3;d++) for(let h=0;h<24;h++){ const dt=dayDate(d), w=windAt(p,d,h);
+  for(let d=0;d<ND;d++) for(let h=0;h<24;h++){ const dt=dayDate(d), w=windAt(p,d,h);
     rows.push([dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())+' '+pad(h)+':00',p.name,p.elev,pointValue('T',p,d,h).toFixed(2),pointValue('RH',p,d,h).toFixed(1),w.kmh.toFixed(1),pointValue('U',p,d,h).toFixed(2),pointValue('V',p,d,h).toFixed(2),FUENTE].join(',')); }
   return new Blob(['﻿'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
 }
@@ -1008,8 +1051,8 @@ function makePDF(lines){            /* PDF mínimo (Helvetica) generado en el na
   const u=new Uint8Array(out.length); for(let i=0;i<out.length;i++) u[i]=out.charCodeAt(i)&255; return new Blob([u],{type:'application/pdf'});
 }
 function makeReportPDF(p){
-  const al=computeAlerts(0), fs=genFindings(p,'T',state.day,state.hour), T=pointValue('T',p,state.day,state.hour), RH=pointValue('RH',p,state.day,state.hour), w=windAt(p,state.day,state.hour);
-  const L=[{t:'QHAPAQ AI - Reporte de análisis',s:20,b:1},{t:'Pronóstico para la Cordillera Blanca',s:11},{t:'Generado: '+dayLong(0)+' ',s:10,gap:2},
+  const al=computeAlerts(DHOY), fs=genFindings(p,'T',state.day,state.hour), T=pointValue('T',p,state.day,state.hour), RH=pointValue('RH',p,state.day,state.hour), w=windAt(p,state.day,state.hour);
+  const L=[{t:'QHAPAQ AI - Reporte de análisis',s:20,b:1},{t:'Pronóstico para la Cordillera Blanca',s:11},{t:'Generado: '+dayLong(DHOY)+' ',s:10,gap:2},
    {t:'Localidad: '+p.name+' ('+fmtElev(p.elev)+' m s. n. m.)',s:13,b:1,gap:18},{t:'Condiciones para '+dayLong(state.day)+' a las '+pad(state.hour)+':00',s:11,gap:4},
    {t:'Temperatura: '+NUMF(T,1)+' °C    Humedad relativa: '+Math.round(RH)+' %    Viento: '+Math.round(w.kmh)+' km/h ('+w.dir+')',s:11},
    {t:'Hallazgos del análisis',s:13,b:1,gap:16}, ...fs.map(f=>({t:'- '+f.t+': '+f.x,s:10.5})),
@@ -1027,7 +1070,7 @@ function renderReportes(){
    '';
   $('#rLoc').onchange=e=>{ IA.poi=e.target.value; };
   document.querySelectorAll('#v-reportes .rc').forEach(b=>b.onclick=()=>{
-    const t=b.dataset.t, p=poiById(IA.poi), d=ymd(0);
+    const t=b.dataset.t, p=poiById(IA.poi), d=ymd(DHOY);
     const done=(blob,name,type)=>{ saveBlob(blob,name); addHist(name,type,blob); if($('#v-reportes')) renderReportes(); };
     if(t==='png') makePNG(bl=>done(bl,'mapa_'+state.varKey+'_'+ymd(state.day)+'_'+pad(state.hour)+'h.png','PNG'));
     if(t==='csv') done(makeCSV(p),'serie_'+p.id+'_'+d+'.csv','CSV');
@@ -1051,12 +1094,12 @@ const ZONAS=[
 /* Umbral de alerta = temperatura del AIRE (modelo). La helada sobre la planta suele ser más fría. Valores referenciales: validar con un agrónomo / SENAMHI. */
 const SENS={alta:{n:'Alta · hortalizas, habas, maíz tierno',u:4},media:{n:'Media · papa, maíz',u:2},baja:{n:'Baja · cebada, quinua',u:0}};
 const FN=['Bajo','Moderado','Alto'], FCOL=['#35d07f','#f5a623','#ff5a4f'];
-let CH={zona:'catac',alt:3600,sens:'media',day:0,quechua:true};
-try{ const s=JSON.parse(localStorage.getItem('qhapaq_chacra')||'null'); if(s) CH=Object.assign(CH,s,{day:0}); }catch(e){}
+let CH={zona:'catac',alt:3600,sens:'media',day:DHOY,quechua:true};
+try{ const s=JSON.parse(localStorage.getItem('qhapaq_chacra')||'null'); if(s) CH=Object.assign(CH,s,{day:DHOY}); }catch(e){}
 const saveCH=()=>{ try{ localStorage.setItem('qhapaq_chacra',JSON.stringify(CH)); }catch(e){} };
 function frostNight(day){
   const u=SENS[CH.sens].u; let mn=99,hm=0; const hrs=[];
-  for(let k=12;k<=36;k++){ const tot=day*24+k, d=Math.min(6,Math.floor(tot/24)), h=tot%24, T=pointValue('T',{elev:CH.alt},d,h); hrs.push({h,T,k}); if(k>=18&&k<=33&&T<mn){ mn=T; hm=h; } }
+  for(let k=12;k<=36;k++){ const tot=day*24+k, d=Math.min(LAST,Math.floor(tot/24)), h=tot%24, T=pointValue('T',{elev:CH.alt},d,h); hrs.push({h,T,k}); if(k>=18&&k<=33&&T<mn){ mn=T; hm=h; } }
   const below=hrs.filter(x=>x.k>=18&&x.k<=33&&x.T<=u);
   return {mn,hm,below,lvl:mn<=u?2:mn<=u+2?1:0,u,hrs};
 }
@@ -1070,7 +1113,7 @@ const SUG=[['No se espera helada. Aprovecha para las labores de campo.'],
   ['Riega la chacra por la tarde: el suelo húmedo guarda más calor.','Cubre las plantas sensibles con plástico, paja o malla.','Evita sembrar o trasplantar en estos días.']];
 const hAP=h=>{ const a=h<12?'a. m.':'p. m.', x=h%12===0?12:h%12; return x+' '+a; };
 function renderChacra(){
-  const z=ZONAS.find(x=>x.id===CH.zona), day=CH.day, f=frostNight(day), col=FCOL[f.lvl], u=f.u, tonight=day===0;
+  const z=ZONAS.find(x=>x.id===CH.zona), day=CH.day, f=frostNight(day), col=FCOL[f.lvl], u=f.u, tonight=day===DHOY;
   const rng=f.below.length?pad(f.below[0].h)+':00 – '+pad(f.below[f.below.length-1].h)+':00':null;
   const sw=sprayWindows(day), swTxt=sw.length?sw.map(r=>pad(r[0])+':00 – '+pad(r[1])+':00').join(' y '):'Sin ventana con viento ≤ 15 km/h';
   const frase=f.lvl===2?'Se espera helada hacia las '+hAP(f.hm):f.lvl===1?'Podría helar hacia las '+hAP(f.hm):'No se espera helada';
@@ -1097,7 +1140,7 @@ function renderChacra(){
    '<path d="'+shade+'" fill="'+FCOL[2]+'" opacity=".35" clip-path="url(#cb)"/><line x1="'+mL+'" x2="'+(Wd-mR)+'" y1="'+yu+'" y2="'+yu+'" stroke="#f5a623" stroke-dasharray="6 5" stroke-width="2"/><text x="'+(Wd-mR-4)+'" y="'+(yu-6)+'" text-anchor="end" fill="#f5a623" font-size="12.5" font-weight="600">Umbral '+u+' °C</text>'+
    '<path d="'+line+'" fill="none" stroke="#19d3e6" stroke-width="3" stroke-linejoin="round"/>'+(im>=0?'<circle cx="'+X(im)+'" cy="'+Y(f.mn)+'" r="6" fill="#fff" stroke="'+col+'" stroke-width="3"/><text x="'+X(im)+'" y="'+(Y(f.mn)+22)+'" text-anchor="middle" fill="#fff" font-size="13" font-weight="650">mín '+NUMF(f.mn,1)+' °C</text>':'')+'</svg>'+
    '<p class="note">Zona sombreada: noche (18:00–06:00). Rojo: horas bajo el umbral.</p></div></div>'+
-   '<div class="pn" style="margin-bottom:14px"><h3>Próximas noches</h3><div class="dgrid">'+[0,1,2,3,4].map(d=>{ const q=frostNight(d); return '<button class="dc'+(d===day?' on':'')+'" data-d="'+d+'"><div class="d">'+(d===0?'Esta noche':dayLong(d))+'</div><div class="vv"><i style="background:'+FCOL[q.lvl]+'"></i>'+FN[q.lvl]+'</div><div class="s">Mín '+NUMF(q.mn,1)+' °C · '+pad(q.hm)+':00</div></button>'; }).join('')+'</div></div>'+
+   '<div class="pn" style="margin-bottom:14px"><h3>Próximas noches</h3><div class="dgrid">'+[...Array(Math.max(1,LAST-DHOY)).keys()].map(k=>DHOY+k).map(d=>{ const q=frostNight(d); return '<button class="dc'+(d===day?' on':'')+'" data-d="'+d+'"><div class="d">'+(d===DHOY?'Esta noche':dayLong(d))+'</div><div class="vv"><i style="background:'+FCOL[q.lvl]+'"></i>'+FN[q.lvl]+'</div><div class="s">Mín '+NUMF(q.mn,1)+' °C · '+pad(q.hm)+':00</div></button>'; }).join('')+'</div></div>'+
    '<div class="vgrid" style="grid-template-columns:1fr 1.4fr;margin-bottom:0"><div class="pn"><h3>Mejor momento para fumigar</h3><div style="font-size:24px;font-weight:650;color:var(--cy)">'+swTxt+'</div><p class="note" style="margin-top:8px">Horas de día con viento ≤ 15 km/h ('+dayLong(day)+').</p></div>'+
    '<div class="pn"><h3>Aviso para la comunidad</h3><div style="white-space:pre-line;font-size:14.5px;line-height:1.5;color:#d3e2ee;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px">'+parte.replace(/\\n/g,'\n')+'</div>'+
    '<div class="vact"><button class="btn" id="cCopy">Copiar aviso</button><button class="btn wa" id="cWa">Abrir en WhatsApp</button><button class="btn" id="cVoz">🔊 Escuchar</button><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cQu" '+(CH.quechua?'checked':'')+'> Incluir quechua (por validar)</label><span class="note" id="cMsg"></span></div></div></div>'+
@@ -1107,12 +1150,27 @@ function renderChacra(){
   $('#cSens').onchange=e=>{ CH.sens=e.target.value; saveCH(); renderChacra(); };
   $('#cQu').onchange=e=>{ CH.quechua=e.target.checked; saveCH(); renderChacra(); };
   document.querySelectorAll('#v-chacra .dc').forEach(b=>b.onclick=()=>{ CH.day=+b.dataset.d; renderChacra(); });
-  $('#cVoz').onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(frase+'. '+SUG[f.lvl].join(' ')); u.lang='es-PE'; u.rate=.92; speechSynthesis.speak(u); }catch(e){} };
+  $('#cVoz').onclick=()=>hablar((tonight?'Esta noche':'La noche del '+dayLong(day))+': '+frase.charAt(0).toLowerCase()+frase.slice(1)+'. '+SUG[f.lvl].join(' '), CH.quechua?(tonight?QU[f.lvl]:qu):null, f.lvl);
   const nb=$('#cNotif'); if(nb) nb.onclick=()=>{ try{ Notification.requestPermission().then(p=>{ if(p==='granted'){ new Notification('Qhapaq AI',{body:frase+' · '+(f.lvl===2?'Actúa ahora.':'Prepárate.')}); $('#cNotif').textContent='Aviso activado ✓'; } }); }catch(e){ $('#cNotif').textContent='Tu navegador no permite avisos'; } };
   $('#cWa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(parte.replace(/\\n/g,'\n')),'_blank');
   $('#cCopy').onclick=()=>{ const txt=parte.replace(/\\n/g,'\n'), ok=()=>{ $('#cMsg').textContent='Copiado ✓'; };
     if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(ok,()=>{});
     else { const t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){} t.remove(); } };
+}
+
+/* ---------- voz: español con la voz del navegador; quechua con audio grabado si existe ----------
+   Los navegadores casi nunca traen voz en quechua. Si se graba la frase de cada nivel con un hablante
+   de Áncash y se guarda como app/audio/qu_0.mp3, qu_1.mp3 y qu_2.mp3, se reproduce ese audio.
+   Si no existe, se lee el texto quechua con una voz en español (pronunciación aproximada). */
+function hablar(es, qu, lvl){
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const voces=(()=>{ try{ return speechSynthesis.getVoices(); }catch(e){ return []; } })();
+  const vEs=voces.find(v=>/^es[-_]PE/i.test(v.lang))||voces.find(v=>/^es/i.test(v.lang)), vQu=voces.find(v=>/^(qu|quz|qub|qwh)\b/i.test(v.lang));
+  const decir=(txt,lang,voz,rate,fin)=>{ try{ const u=new SpeechSynthesisUtterance(txt); u.lang=lang; if(voz) u.voice=voz; u.rate=rate; if(fin) u.onend=fin; speechSynthesis.speak(u); }catch(e){ if(fin) fin(); } };
+  const quechua=()=>{ if(!qu) return;
+    const a=new Audio('audio/qu_'+lvl+'.mp3'); let hecho=false; a.onerror=()=>{ if(hecho) return; hecho=true; if(vQu) decir(qu,vQu.lang,vQu,.9); else decir(qu,'es-PE',vEs,.8); };
+    a.play().catch(()=>a.onerror()); };
+  decir(es,'es-PE',vEs,.92,quechua);
 }
 
 /* ---------- navegación ---------- */
