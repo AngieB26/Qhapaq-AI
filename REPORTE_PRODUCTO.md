@@ -2,7 +2,7 @@
 
 **Integrantes:** Jair Alonso Mauricio Pezo, Edgar Adrián Ramírez Chávez, Marycielo Helen Bravo Ochante, Angelina Sharely Barrientos Quispe
 **Producto:** se ejecuta en local, ver README (`python app/generar_pronostico.py` y abrir `app/index.html`)
-**Video pitch:** [COMPLETAR link]
+**Video pitch:** [Qhapaq AI Pitch](https://www.youtube.com/watch?v=L1i3VeeIlww)
 
 ---
 

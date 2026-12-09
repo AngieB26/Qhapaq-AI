@@ -4,7 +4,7 @@
 
 Qhapaq AI convierte el pronóstico global GFS (~27 km) en mapas de 3 km de temperatura, humedad y viento para la Cordillera Blanca (Áncash), y lo usa para responder una sola pregunta del agricultor: **¿debo proteger mis cultivos de la helada esta noche?**
 
-- **Video pitch:** [COMPLETAR link]
+- **Video pitch:** [Qhapaq AI Pitch](https://www.youtube.com/watch?v=L1i3VeeIlww)
 - **Integrantes:** Jair Alonso Mauricio Pezo, Edgar Adrián Ramírez Chávez, Marycielo Helen Bravo Ochante, Angelina Sharely Barrientos Quispe
 - **Reporte:** [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
 
