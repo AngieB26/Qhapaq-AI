@@ -1158,22 +1158,20 @@ $('#play').innerHTML=playSvg;
 })();
 buildTerrain(); buildTicks(); buildDays(); renderLegend(); buildMarks(); update();
 
-/* ---------- listas desplegables propias (reemplazan la lista nativa) ---------- */
+/* ---------- listas desplegables propias (reemplazan la lista nativa: mouse, táctil y teclado) ---------- */
 (function(){
   let dd=null,cur=null;
   const close=()=>{ if(dd){ dd.remove(); dd=null; cur=null; } };
-  document.addEventListener('mousedown',e=>{
-    const sel=e.target.closest&&e.target.closest('select');
-    if(dd&&!(e.target.closest&&e.target.closest('.ddl'))&&sel!==cur) close();
+  const selOf=t=>{ if(!t||!t.closest) return null; const s=t.closest('select'); if(s) return s; const l=t.closest('label'); return l?l.querySelector('select'):null; };
+  function open(sel){
     if(!sel||sel.disabled) return;
-    e.preventDefault(); sel.focus();
     if(dd&&cur===sel){ close(); return; }
-    close(); cur=sel;
-    const app=$('#app'), ar=app.getBoundingClientRect(), k=ar.width/app.offsetWidth, r=sel.getBoundingClientRect();
+    close(); cur=sel; sel.focus({preventScroll:true});
+    const app=$('#app'), ar=app.getBoundingClientRect(), k=ar.width/app.offsetWidth, r=(sel.closest('label')||sel).getBoundingClientRect();
     dd=document.createElement('div'); dd.className='ddl';
     [...sel.options].forEach((op,i)=>{ const o=document.createElement('div'); o.className='o'+(i===sel.selectedIndex?' on':'');
       o.innerHTML='<span>'+op.textContent+'</span><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
-      o.onmousedown=ev=>{ ev.preventDefault(); ev.stopPropagation(); sel.selectedIndex=i; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); };
+      o.addEventListener('click',ev=>{ ev.preventDefault(); ev.stopPropagation(); sel.selectedIndex=i; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); });
       dd.appendChild(o); });
     app.appendChild(dd);
     const w=Math.max(r.width/k,200); dd.style.minWidth=w+'px';
@@ -1182,8 +1180,21 @@ buildTerrain(); buildTicks(); buildDays(); renderLegend(); buildMarks(); update(
     if(left+dd.offsetWidth>AW-8) left=Math.max(8,AW-dd.offsetWidth-8);
     dd.style.left=left+'px'; dd.style.top=top+'px';
     const on=dd.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest'});
+  }
+  /* evita que el navegador abra su propia lista */
+  document.addEventListener('pointerdown',e=>{ if(selOf(e.target)) e.preventDefault(); },true);
+  document.addEventListener('mousedown',e=>{ if(selOf(e.target)) e.preventDefault(); },true);
+  document.addEventListener('click',e=>{
+    const sel=selOf(e.target);
+    if(dd&&!(e.target.closest&&e.target.closest('.ddl'))&&sel!==cur) close();
+    if(!sel) return;
+    e.preventDefault(); open(sel);
   },true);
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ close(); return; }
+    const a=document.activeElement;
+    if(a&&a.tagName==='SELECT'&&(e.key==='Enter'||e.key===' '||(e.key==='ArrowDown'&&e.altKey))){ e.preventDefault(); open(a); }
+  },true);
   window.addEventListener('resize',close);
   document.addEventListener('scroll',close,true);
 })();
