@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: qhapaq-ai
+    runtime: static
+    staticPublishPath: ./app
+    headers:
+      - path: /pronostico.js
+        name: Cache-Control
+        value: no-cache
