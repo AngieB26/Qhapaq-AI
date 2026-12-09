@@ -56,6 +56,9 @@
 
   #stage{position:relative;overflow:hidden;background:#0a1d30}
   #cv{position:absolute;image-rendering:auto}
+  #bg{position:absolute;image-rendering:auto;background:#10202e}
+  #cv.sobre{opacity:.58}
+  #attr{position:absolute;right:8px;bottom:84px;z-index:3;font-size:10px;color:rgba(255,255,255,.7);pointer-events:none;text-shadow:0 1px 2px #000}
   #marks{position:absolute;inset:0;pointer-events:none}
   .poi{position:absolute;pointer-events:auto;cursor:pointer}
   .poi .d{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:2px solid #0a1d30;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
@@ -482,8 +485,10 @@
     </nav>
 
     <section id="stage" class="on">
+      <canvas id="bg"></canvas>
       <canvas id="cv"></canvas>
       <div id="marks"></div>
+      <div id="attr">Mapa base © Esri, USGS, NOAA</div>
       <div id="title"><svg width="34" height="22" viewBox="0 0 34 22" fill="none" style="margin:0 auto"><path d="M1 21 12 5l6 8 5-9 10 17z" fill="#fff" opacity=".92"/></svg><div class="t">Cordillera<br>Blanca</div></div>
 
       <div id="mini">
@@ -734,9 +739,32 @@ const hoy = new Date();
 const state = { varKey:'T', day:DHOY, hour:10, zoom:1, sel:'huaraz', playing:false, fav:{}, view:'home', base:REAL?REAL.base:new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()) };
 if(REAL&&!REAL.P.ejemplo){ state.hour=new Date(Date.now()-5*3600e3).getUTCHours(); }
 const cv=$('#cv'), ctx=cv.getContext('2d'); cv.width=W; cv.height=H;
+/* mapa base real: teselas topográficas de Esri; si no cargan, queda solo la capa del modelo */
+const bgc=$('#bg'), bgx=bgc.getContext('2d'); bgc.width=W; bgc.height=H;
+const TILES={}, TZ=11; let tilesOK=0, tilesFail=0;
+const lon2x=(lon,z)=>(lon+180)/360*Math.pow(2,z);
+const lat2y=(lat,z)=>{ const r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z); };
+const x2lon=(x,z)=>x/Math.pow(2,z)*360-180;
+const y2lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/Math.pow(2,z))))*180/Math.PI;
+function drawBase(){
+  if(!REAL||!MW.top) return;
+  const R=REAL, n=Math.pow(2,TZ), xa=Math.floor(lon2x(R.lon0,TZ)), xb=Math.floor(lon2x(R.lon1,TZ)), ya=Math.floor(lat2y(MW.top,TZ)), yb=Math.floor(lat2y(MW.bot,TZ));
+  bgx.clearRect(0,0,W,H);
+  for(let ty=ya;ty<=yb;ty++) for(let tx=xa;tx<=xb;tx++){
+    const key=TZ+'/'+tx+'/'+ty; let im=TILES[key];
+    if(!im){ im=TILES[key]=new Image(); im.crossOrigin='anonymous'; im.onload=()=>{ tilesOK++; im._ok=1; bgc.classList.add('ok'); cv.classList.add('sobre'); drawBase(); }; im.onerror=()=>{ tilesFail++; };
+      im.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/'+TZ+'/'+ty+'/'+tx; }
+    if(!im._ok) continue;
+    const lo0=x2lon(tx,TZ), lo1=x2lon(tx+1,TZ), la0=y2lat(ty,TZ), la1=y2lat(ty+1,TZ);
+    const px0=(lo0-R.lon0)/(R.lon1-R.lon0)*W, px1=(lo1-R.lon0)/(R.lon1-R.lon0)*W, py0=(MW.top-la0)/(MW.top-MW.bot)*H, py1=(MW.top-la1)/(MW.top-MW.bot)*H;
+    bgx.drawImage(im,px0,py0,px1-px0+0.6,py1-py0+0.6);
+  }
+}
+
 const img=ctx.createImageData(W,H);
 
 function renderMap(){
+  drawBase();
   const v=VARS[state.varKey], lut=LUTS[state.varKey], g=getGrid(state.varKey,state.day,state.hour);
   const f=valueFns(state.varKey,state.day,state.hour), span=255/(v.max-v.min), d=img.data;
   for(let k=0;k<W*H;k++){
@@ -761,6 +789,7 @@ function layout(){
   $('#zin').classList.toggle('dis',z>=3-1e-6); $('#zout').classList.toggle('dis',z<=zoomMin()+1e-6);
   const s=Math.max(sw/W, sh/H)*z; let ox=(sw-W*s)/2; const oy=(sh-H*s)/2; if(W*s>sw+1){ state.px=clamp(state.px||0,sw-W*s-ox,-ox); ox+=state.px; } else state.px=0; geo={s,ox,oy};
   cv.style.width=W*s+'px'; cv.style.height=H*s+'px'; cv.style.left=ox+'px'; cv.style.top=oy+'px';
+  bgc.style.width=cv.style.width; bgc.style.height=cv.style.height; bgc.style.left=cv.style.left; bgc.style.top=cv.style.top;
   for(const el of marks.children){ const p=POIS.find(q=>q.id===el.dataset.id); el.style.left=(ox+p.x*W*s)+'px'; el.style.top=(oy+p.y*H*s)+'px'; el.style.display=(p.y<0||p.y>1)?'none':''; }
   const t=$('#title'); if(REAL) t.style.display='none'; t.style.left=(ox+.561*W*s-70)+'px'; t.style.top=(oy+.33*H*s)+'px'; t.style.width='140px';
   // escala: 30 km a zoom 1 = 158 px aprox.
@@ -882,12 +911,12 @@ function moverMapa(dLat){ if(!REAL) return; MW.latC+=dLat; buildTerrainReal(); l
 (function(){
   let st=null, justDragged=false;
   stage.style.touchAction='none';
-  const okTarget=t=>t===stage||t===cv||t===marks||t.id==='title';
+  const okTarget=t=>t===stage||t===cv||t===bgc||t===marks||t.id==='title';
   stage.addEventListener('pointerdown',e=>{ if(!REAL||!okTarget(e.target)) return; st={x:e.clientX,y:e.clientY,lat:MW.latC,px:state.px||0,moved:false}; try{ stage.setPointerCapture(e.pointerId); }catch(_){} });
   stage.addEventListener('pointermove',e=>{ if(!st) return; const dx=e.clientX-st.x, dy=e.clientY-st.y;
     if(!st.moved&&Math.hypot(dx,dy)>5){ st.moved=true; stage.style.cursor='grabbing'; }
-    if(st.moved){ const k=$('#app').getBoundingClientRect().width/$('#app').offsetWidth||1; const t='translate('+dx/k+'px,'+dy/k+'px)'; cv.style.transform=t; marks.style.transform=t; } });
-  const fin=e=>{ if(!st) return; const s0=st; st=null; stage.style.cursor=''; cv.style.transform=''; marks.style.transform='';
+    if(st.moved){ const k=$('#app').getBoundingClientRect().width/$('#app').offsetWidth||1; const t='translate('+dx/k+'px,'+dy/k+'px)'; cv.style.transform=t; bgc.style.transform=t; marks.style.transform=t; } });
+  const fin=e=>{ if(!st) return; const s0=st; st=null; stage.style.cursor=''; cv.style.transform=''; bgc.style.transform=''; marks.style.transform='';
     if(!s0.moved) return; justDragged=true; setTimeout(()=>justDragged=false,60);
     const k=$('#app').getBoundingClientRect().width/$('#app').offsetWidth||1, dx=(e.clientX-s0.x)/k, dy=(e.clientY-s0.y)/k;
     MW.latC=s0.lat+dy*(MW.span/(H*geo.s)); state.px=s0.px+dx;
