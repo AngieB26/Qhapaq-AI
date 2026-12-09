@@ -702,7 +702,7 @@ function renderMap(){
 /* ---------- geometría (cover + zoom) ---------- */
 const stage=$('#stage'), marks=$('#marks');
 let geo={s:1,ox:0,oy:0};
-function zoomMin(){ const sw=stage.clientWidth||W, sh=stage.clientHeight||H; return Math.min(1, Math.min(sw/W,sh/H)/Math.max(sw/W,sh/H)); }
+function zoomMin(){ return 1; } /* nunca alejar más que el mapa completo: sin bandas vacías */
 function layout(){
   const sw=stage.clientWidth, sh=stage.clientHeight; state.zoom=clamp(state.zoom,zoomMin(),3); const z=state.zoom;
   $('#zin').classList.toggle('dis',z>=3-1e-6); $('#zout').classList.toggle('dis',z<=zoomMin()+1e-6);
